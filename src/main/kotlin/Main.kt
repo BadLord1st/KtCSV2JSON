@@ -15,6 +15,7 @@ import javax.swing.JLabel
 import javax.swing.JOptionPane
 import javax.swing.SwingConstants
 import javax.swing.SwingUtilities
+import javax.swing.UIManager
 import kotlin.system.exitProcess
 
 data class ConverterConfig(
@@ -30,6 +31,12 @@ fun main(args: Array<String>) {
     println("---------------------")
 
     try {
+        if (args.contains("--cli")) {
+            val config = readConfigInteractive()
+            convertCsvToJson(config)
+            return
+        }
+
         if (args.isNotEmpty()) {
             val config = readConfigFromArgs(args)
             convertCsvToJson(config)
@@ -41,8 +48,10 @@ fun main(args: Array<String>) {
             return
         }
 
-        val config = readConfigInteractive()
-        convertCsvToJson(config)
+        throw IllegalArgumentException(
+            "GUI недоступен в текущем окружении (headless). " +
+                "Запустите с аргументами --input/--output-dir или добавьте --cli."
+        )
     } catch (e: IllegalArgumentException) {
         System.err.println("Ошибка: ${e.message}")
         exitProcess(1)
@@ -58,6 +67,10 @@ private fun readConfigFromArgs(args: Array<String>): ConverterConfig {
 
     while (i < args.size) {
         val current = args[i]
+        if (current == "--cli") {
+            i++
+            continue
+        }
         require(current.startsWith("--")) { "Неизвестный аргумент: $current" }
         val key = current.removePrefix("--")
         require(i + 1 < args.size) { "Для аргумента --$key не указано значение" }
@@ -230,65 +243,88 @@ private fun prompt(message: String, allowEmpty: Boolean = false): String {
 }
 
 private fun runGuiMode() {
-    val csvFile = chooseCsvFile() ?: return
-    val outputDir = chooseOutputDirectory() ?: return
+    kotlin.runCatching {
+        UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
+    }
 
-    val delimiterInput = askInput("Введите символ-разделитель", ",") ?: return
-    require(delimiterInput.length == 1) { "Разделитель должен быть одним символом" }
-    val delimiter = delimiterInput.first()
-
-    val encodingInput = askInput("Введите кодировку", "UTF-8") ?: return
-    val encoding = parseEncoding(encodingInput)
-
-    val headers = readHeaders(csvFile, delimiter, encoding)
-    val columnsPrompt = "Введите столбцы через запятую (пусто = все)\nДоступно: ${headers.joinToString(", ")}"
-    val columnsInput = askInput(columnsPrompt, "") ?: return
-
-    val selectedColumns = columnsInput
-        .split(',')
-        .map { it.trim() }
-        .filter { it.isNotEmpty() }
-        .toSet()
-
-    val config = buildAndValidateConfig(
-        csvPath = csvFile.absolutePath,
-        outputDirPath = outputDir.absolutePath,
-        delimiter = delimiter,
-        encoding = encoding,
-        selectedColumns = selectedColumns
-    )
-
-    val progressDialog = ConversionProgressDialog()
-    progressDialog.showDialog()
-
-    Thread {
-        try {
-            val outputFile = convertCsvToJson(config) { processed ->
-                if (processed % 50 == 0) {
-                    progressDialog.update("Обработано строк: $processed")
-                }
-            }
-            progressDialog.close()
-            SwingUtilities.invokeLater {
-                JOptionPane.showMessageDialog(
-                    null,
-                    "Конвертация завершена.\nJSON сохранен: ${outputFile.absolutePath}",
-                    "Готово",
-                    JOptionPane.INFORMATION_MESSAGE
-                )
-            }
-        } catch (e: Exception) {
-            progressDialog.close()
-            SwingUtilities.invokeLater {
-                JOptionPane.showMessageDialog(
-                    null,
-                    e.message ?: "Ошибка конвертации",
-                    "Ошибка",
-                    JOptionPane.ERROR_MESSAGE
-                )
-            }
+    val owner = runOnEdt {
+        JFrame("CSV -> JSON").apply {
+            setSize(1, 1)
+            setLocationRelativeTo(null)
+            isUndecorated = true
+            isAlwaysOnTop = true
+            isVisible = true
+            toFront()
+            requestFocus()
         }
-    }.start()
+    }
+
+    try {
+        val csvFile = runOnEdt { chooseCsvFile(owner) } ?: return
+        val outputDir = runOnEdt { chooseOutputDirectory(owner) } ?: return
+
+        val delimiterInput = runOnEdt { askInput(owner, "Введите символ-разделитель", ",") } ?: return
+        require(delimiterInput.length == 1) { "Разделитель должен быть одним символом" }
+        val delimiter = delimiterInput.first()
+
+        val encodingInput = runOnEdt { askInput(owner, "Введите кодировку", "UTF-8") } ?: return
+        val encoding = parseEncoding(encodingInput)
+
+        val headers = readHeaders(csvFile, delimiter, encoding)
+        val columnsPrompt = "Введите столбцы через запятую (пусто = все)\nДоступно: ${headers.joinToString(", ")}"
+        val columnsInput = runOnEdt { askInput(owner, columnsPrompt, "") } ?: return
+
+        val selectedColumns = columnsInput
+            .split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toSet()
+
+        val config = buildAndValidateConfig(
+            csvPath = csvFile.absolutePath,
+            outputDirPath = outputDir.absolutePath,
+            delimiter = delimiter,
+            encoding = encoding,
+            selectedColumns = selectedColumns
+        )
+
+        val progressDialog = ConversionProgressDialog(owner)
+        progressDialog.showDialog()
+
+        Thread {
+            try {
+                val outputFile = convertCsvToJson(config) { processed ->
+                    if (processed % 50 == 0) {
+                        progressDialog.update("Обработано строк: $processed")
+                    }
+                }
+                progressDialog.close()
+                runOnEdt {
+                    JOptionPane.showMessageDialog(
+                        owner,
+                        "Конвертация завершена.\nJSON сохранен: ${outputFile.absolutePath}",
+                        "Готово",
+                        JOptionPane.INFORMATION_MESSAGE
+                    )
+                }
+            } catch (e: Exception) {
+                progressDialog.close()
+                runOnEdt {
+                    JOptionPane.showMessageDialog(
+                        owner,
+                        e.message ?: "Ошибка конвертации",
+                        "Ошибка",
+                        JOptionPane.ERROR_MESSAGE
+                    )
+                }
+            } finally {
+                runOnEdt { owner.dispose() }
+            }
+        }.start()
+    } catch (e: Exception) {
+        runOnEdt { owner.dispose() }
+        throw e
+    }
 }
 
 private fun readHeaders(csvFile: File, delimiter: Char, encoding: Charset): Set<String> {
@@ -309,22 +345,22 @@ private fun readHeaders(csvFile: File, delimiter: Char, encoding: Charset): Set<
     }
 }
 
-private fun askInput(message: String, defaultValue: String): String? {
+private fun askInput(owner: JFrame, message: String, defaultValue: String): String? {
     val value = JOptionPane.showInputDialog(
-        null,
+        owner,
         message,
         defaultValue
     ) ?: return null
     return value.trim()
 }
 
-private fun chooseCsvFile(): File? {
+private fun chooseCsvFile(owner: JFrame): File? {
     val chooser = JFileChooser().apply {
         dialogTitle = "Выберите CSV-файл"
         fileSelectionMode = JFileChooser.FILES_ONLY
     }
 
-    val result = chooser.showOpenDialog(null)
+    val result = chooser.showOpenDialog(owner)
     if (result != JFileChooser.APPROVE_OPTION) return null
 
     val file = chooser.selectedFile
@@ -332,13 +368,13 @@ private fun chooseCsvFile(): File? {
     return file
 }
 
-private fun chooseOutputDirectory(): File? {
+private fun chooseOutputDirectory(owner: JFrame): File? {
     val chooser = JFileChooser().apply {
         dialogTitle = "Выберите директорию для JSON"
         fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
     }
 
-    val result = chooser.showOpenDialog(null)
+    val result = chooser.showOpenDialog(owner)
     if (result != JFileChooser.APPROVE_OPTION) return null
 
     val directory = chooser.selectedFile
@@ -348,9 +384,9 @@ private fun chooseOutputDirectory(): File? {
     return directory
 }
 
-private class ConversionProgressDialog {
+private class ConversionProgressDialog(owner: JFrame) {
     private val label = JLabel("Подготовка...", SwingConstants.CENTER)
-    private val dialog = JDialog(null as JFrame?, "Конвертация CSV -> JSON", false).apply {
+    private val dialog = JDialog(owner, "Конвертация CSV -> JSON", false).apply {
         setSize(380, 120)
         setLocationRelativeTo(null)
         add(label)
@@ -368,4 +404,15 @@ private class ConversionProgressDialog {
     fun close() {
         SwingUtilities.invokeLater { dialog.dispose() }
     }
+}
+
+private fun <T> runOnEdt(block: () -> T): T {
+    if (SwingUtilities.isEventDispatchThread()) return block()
+
+    var result: Result<T>? = null
+    SwingUtilities.invokeAndWait {
+        result = runCatching { block() }
+    }
+
+    return result!!.getOrThrow()
 }
