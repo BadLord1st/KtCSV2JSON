@@ -2,6 +2,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.databind.SerializationFeature
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
+import com.github.lgooddatepicker.components.DatePicker
+import com.github.lgooddatepicker.components.DatePickerSettings
 import java.awt.BorderLayout
 import java.awt.Dimension
 import java.awt.GridLayout
@@ -10,7 +12,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.Period
 import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
+import java.util.Locale
 import javax.swing.BorderFactory
 import javax.swing.BoxLayout
 import javax.swing.DefaultComboBoxModel
@@ -30,8 +32,6 @@ import javax.swing.ListSelectionModel
 import javax.swing.SpinnerNumberModel
 import javax.swing.SwingUtilities
 import javax.swing.WindowConstants
-import javax.swing.event.DocumentEvent
-import javax.swing.event.DocumentListener
 import javax.swing.table.DefaultTableModel
 import kotlin.math.abs
 
@@ -53,7 +53,7 @@ class FoodDiaryGuiApp {
 
     private lateinit var frame: JFrame
 
-    private val mealDateField = JTextField(LocalDate.now().format(DATE_FORMAT), 10)
+    private val mealDatePicker = createDatePicker(LocalDate.now())
     private val mealTypeCombo = JComboBox(MealType.entries.toTypedArray())
     private val mealProductCombo = JComboBox<String>()
     private val mealGramsSpinner = JSpinner(SpinnerNumberModel(100, 1, 5000, 10))
@@ -68,7 +68,7 @@ class FoodDiaryGuiApp {
     private val productFatField = JTextField()
     private val productCarbsField = JTextField()
 
-    private val profileBirthDateField = JTextField(LocalDate.now().minusYears(30).format(DATE_FORMAT), 10)
+    private val profileBirthDatePicker = createDatePicker(LocalDate.now().minusYears(30))
     private val profileAgeLabel = JLabel("Возраст: 30 лет")
     private val profileGenderCombo = JComboBox(Gender.entries.toTypedArray())
     private val profileWeightSpinner = JSpinner(SpinnerNumberModel(70.0, 20.0, 400.0, 0.5))
@@ -77,10 +77,10 @@ class FoodDiaryGuiApp {
     private val profileNormLabel = JLabel("Норма калорий: -")
     private val profileMacrosLabel = JLabel("Нормы БЖУ: -")
 
-    private val reportDateField = JTextField(LocalDate.now().format(DATE_FORMAT), 10)
+    private val reportDatePicker = createDatePicker(LocalDate.now())
     private val reportText = JTextArea(16, 70)
 
-    private val weekDateField = JTextField(LocalDate.now().format(DATE_FORMAT), 10)
+    private val weekDatePicker = createDatePicker(LocalDate.now())
     private val weekTableModel = nonEditableModel("Дата", "Ккал", "Белки", "Жиры", "Углеводы")
     private val weekTable = JTable(weekTableModel)
     private val weekSummaryLabel = JLabel("Среднее за неделю: -")
@@ -121,13 +121,13 @@ class FoodDiaryGuiApp {
         panel.border = BorderFactory.createEmptyBorder(10, 10, 10, 10)
 
         val form = JPanel(GridLayout(2, 5, 8, 8))
-        form.add(JLabel("Дата (дд.мм.гггг)"))
+        form.add(JLabel("Дата"))
         form.add(JLabel("Приём"))
         form.add(JLabel("Продукт"))
         form.add(JLabel("Граммы"))
         form.add(JLabel(" "))
 
-        form.add(mealDateField)
+        form.add(mealDatePicker)
         form.add(mealTypeCombo)
         form.add(mealProductCombo)
         form.add(mealGramsSpinner)
@@ -157,8 +157,8 @@ class FoodDiaryGuiApp {
         panel.border = BorderFactory.createEmptyBorder(10, 10, 10, 10)
 
         val top = JPanel()
-        top.add(JLabel("Дата отчёта (дд.мм.гггг):"))
-        top.add(reportDateField)
+        top.add(JLabel("Дата отчёта:"))
+        top.add(reportDatePicker)
 
         val generateButton = JButton("Сформировать")
         generateButton.addActionListener { generateDayReport() }
@@ -220,8 +220,8 @@ class FoodDiaryGuiApp {
         panel.border = BorderFactory.createEmptyBorder(10, 10, 10, 10)
 
         val form = JPanel(GridLayout(6, 2, 8, 8))
-        form.add(JLabel("Дата рождения (дд.мм.гггг)"))
-        form.add(profileBirthDateField)
+        form.add(JLabel("Дата рождения"))
+        form.add(profileBirthDatePicker)
 
         form.add(JLabel("Возраст"))
         form.add(profileAgeLabel)
@@ -238,7 +238,7 @@ class FoodDiaryGuiApp {
         form.add(JLabel("Активность"))
         form.add(profileActivityCombo)
 
-        profileBirthDateField.document.addDocumentListener(simpleDocumentListener { updateAgePreview() })
+        profileBirthDatePicker.addDateChangeListener { updateAgePreview() }
 
         val saveButton = JButton("Сохранить профиль")
         saveButton.addActionListener { saveProfileFromForm() }
@@ -261,8 +261,8 @@ class FoodDiaryGuiApp {
         panel.border = BorderFactory.createEmptyBorder(10, 10, 10, 10)
 
         val top = JPanel()
-        top.add(JLabel("Дата недели (дд.мм.гггг):"))
-        top.add(weekDateField)
+        top.add(JLabel("Дата недели:"))
+        top.add(weekDatePicker)
         val refreshButton = JButton("Сформировать")
         refreshButton.addActionListener { refreshWeekReport() }
         top.add(refreshButton)
@@ -306,7 +306,11 @@ class FoodDiaryGuiApp {
     }
 
     private fun addMealItem() {
-        val date = parseDateOrShow(mealDateField.text) ?: return
+        val date = mealDatePicker.date
+        if (date == null) {
+            error("Выберите дату")
+            return
+        }
         val mealType = mealTypeCombo.selectedItem as MealType
         val productName = mealProductCombo.selectedItem as? String
         if (productName.isNullOrBlank()) {
@@ -330,7 +334,7 @@ class FoodDiaryGuiApp {
 
     private fun refreshMealsTable() {
         mealTableModel.setRowCount(0)
-        val date = parseDateSilently(mealDateField.text) ?: return
+        val date = mealDatePicker.date ?: return
         val daily = state.records[date] ?: return
 
         for (meal in daily.meals.sortedBy { it.type.order }) {
@@ -355,8 +359,8 @@ class FoodDiaryGuiApp {
     }
 
     private fun generateDayReport() {
-        val date = parseDateSilently(reportDateField.text) ?: run {
-            reportText.text = "Введите корректную дату в формате дд.мм.гггг"
+        val date = reportDatePicker.date ?: run {
+            reportText.text = "Выберите корректную дату отчёта"
             return
         }
 
@@ -549,7 +553,7 @@ class FoodDiaryGuiApp {
         val p = state.profile ?: return
         val birthDate = p.birthDate ?: p.age?.let { LocalDate.now().minusYears(it.toLong()) }
         if (birthDate != null) {
-            profileBirthDateField.text = birthDate.format(DATE_FORMAT)
+            profileBirthDatePicker.date = birthDate
         }
         profileGenderCombo.selectedItem = p.gender
         profileWeightSpinner.value = p.weight
@@ -559,7 +563,11 @@ class FoodDiaryGuiApp {
     }
 
     private fun saveProfileFromForm() {
-        val birthDate = parseDateOrShow(profileBirthDateField.text) ?: return
+        val birthDate = profileBirthDatePicker.date
+        if (birthDate == null) {
+            error("Выберите дату рождения")
+            return
+        }
         val age = calculateAgeYears(birthDate)
         if (age < 0) {
             error("Дата рождения не может быть в будущем")
@@ -600,7 +608,7 @@ class FoodDiaryGuiApp {
 
     private fun refreshWeekReport() {
         weekTableModel.setRowCount(0)
-        val referenceDate = parseDateSilently(weekDateField.text) ?: return
+        val referenceDate = weekDatePicker.date ?: return
         val weekStart = referenceDate.with(DayOfWeek.MONDAY)
         val weekDates = (0..6).map { weekStart.plusDays(it.toLong()) }
         val records = weekDates.mapNotNull { state.records[it] }.sortedBy { it.date }
@@ -647,23 +655,6 @@ class FoodDiaryGuiApp {
     private fun findProductByName(name: String): Product? =
         state.products.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
 
-    private fun parseDateOrShow(value: String): LocalDate? {
-        return try {
-            LocalDate.parse(value.trim(), DATE_FORMAT)
-        } catch (_: DateTimeParseException) {
-            error("Некорректная дата. Формат: дд.мм.гггг")
-            null
-        }
-    }
-
-    private fun parseDateSilently(value: String): LocalDate? {
-        return try {
-            LocalDate.parse(value.trim(), DATE_FORMAT)
-        } catch (_: Exception) {
-            null
-        }
-    }
-
     private fun parseDoubleField(value: String, title: String, min: Double, max: Double): Double? {
         val parsed = value.trim().replace(',', '.').toDoubleOrNull()
         if (parsed == null || parsed !in min..max) {
@@ -674,7 +665,7 @@ class FoodDiaryGuiApp {
     }
 
     private fun updateAgePreview() {
-        val birthDate = parseDateSilently(profileBirthDateField.text)
+        val birthDate = profileBirthDatePicker.date
         if (birthDate == null) {
             profileAgeLabel.text = "Возраст: -"
             return
@@ -688,12 +679,13 @@ class FoodDiaryGuiApp {
         return Period.between(birthDate, on).years
     }
 
-    private fun simpleDocumentListener(onChange: () -> Unit): DocumentListener {
-        return object : DocumentListener {
-            override fun insertUpdate(e: DocumentEvent?) = onChange()
-            override fun removeUpdate(e: DocumentEvent?) = onChange()
-            override fun changedUpdate(e: DocumentEvent?) = onChange()
-        }
+    private fun createDatePicker(initialDate: LocalDate): DatePicker {
+        val ruLocale = Locale.Builder().setLanguage("ru").setRegion("RU").build()
+        val settings = DatePickerSettings(ruLocale)
+        settings.formatForDatesCommonEra = DATE_FORMAT
+        val picker = DatePicker(settings)
+        picker.date = initialDate
+        return picker
     }
 
     private fun info(message: String) {
