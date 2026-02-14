@@ -7,6 +7,7 @@ import com.formdev.flatlaf.FlatLightLaf
 import com.github.lgooddatepicker.components.DatePicker
 import com.github.lgooddatepicker.components.DatePickerSettings
 import java.awt.BorderLayout
+import java.awt.Color
 import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.Font
@@ -42,6 +43,8 @@ import kotlin.math.abs
 
 private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 private const val STORAGE_FILE = "food-diary.json"
+private const val ALL_MEAL_TYPES = "Все приёмы"
+private const val ALL_PRODUCTS = "Все продукты"
 
 fun main() {
     SwingUtilities.invokeLater {
@@ -61,6 +64,8 @@ class FoodDiaryGuiApp {
     private val mealDatePicker = createDatePicker(LocalDate.now())
     private val mealTypeCombo = JComboBox(MealType.entries.toTypedArray())
     private val mealProductCombo = JComboBox<String>()
+    private val mealFilterTypeCombo = JComboBox<String>()
+    private val mealFilterProductCombo = JComboBox<String>()
     private val mealGramsSpinner = JSpinner(SpinnerNumberModel(100, 1, 5000, 10))
     private val mealTableModel = nonEditableModel("Приём", "Продукт", "Граммы", "Ккал", "Белки", "Жиры", "Углеводы")
     private val mealTable = JTable(mealTableModel)
@@ -83,6 +88,14 @@ class FoodDiaryGuiApp {
     private val profileMacrosLabel = JLabel("Нормы БЖУ: -")
 
     private val reportDatePicker = createDatePicker(LocalDate.now())
+    private val reportKpiCalories = JLabel("Калории: -")
+    private val reportKpiProtein = JLabel("Белки: -")
+    private val reportKpiFat = JLabel("Жиры: -")
+    private val reportKpiCarbs = JLabel("Углеводы: -")
+    private val reportStatusCalories = createStatusBadge("Калории: -")
+    private val reportStatusProtein = createStatusBadge("Белки: -")
+    private val reportStatusFat = createStatusBadge("Жиры: -")
+    private val reportStatusCarbs = createStatusBadge("Углеводы: -")
     private val reportText = JTextArea(16, 70)
 
     private val weekDatePicker = createDatePicker(LocalDate.now())
@@ -175,9 +188,27 @@ class FoodDiaryGuiApp {
         val refreshButton = JButton("Обновить таблицу")
         refreshButton.addActionListener { refreshMealsTable() }
 
+        val filters = JPanel(FlowLayout(FlowLayout.LEFT, 8, 0))
+        filters.add(JLabel("Фильтр приёма:"))
+        filters.add(mealFilterTypeCombo)
+        filters.add(JLabel("Фильтр продукта:"))
+        filters.add(mealFilterProductCombo)
+        val clearFilters = JButton("Сбросить фильтры")
+        clearFilters.addActionListener {
+            mealFilterTypeCombo.selectedItem = ALL_MEAL_TYPES
+            mealFilterProductCombo.selectedItem = ALL_PRODUCTS
+            refreshMealsTable()
+        }
+        filters.add(clearFilters)
+
+        mealDatePicker.addDateChangeListener { refreshMealsTable() }
+        mealFilterTypeCombo.addActionListener { refreshMealsTable() }
+        mealFilterProductCombo.addActionListener { refreshMealsTable() }
+
         val top = JPanel(BorderLayout())
         top.add(form, BorderLayout.CENTER)
         top.add(refreshButton, BorderLayout.EAST)
+        top.add(filters, BorderLayout.SOUTH)
 
         mealTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION)
         panel.add(top, BorderLayout.NORTH)
@@ -190,13 +221,32 @@ class FoodDiaryGuiApp {
         val panel = JPanel(BorderLayout(10, 10))
         panel.border = BorderFactory.createEmptyBorder(10, 10, 10, 10)
 
-        val top = JPanel()
-        top.add(JLabel("Дата отчёта:"))
-        top.add(reportDatePicker)
+        val controls = JPanel(FlowLayout(FlowLayout.LEFT, 8, 0))
+        controls.add(JLabel("Дата отчёта:"))
+        controls.add(reportDatePicker)
 
         val generateButton = JButton("Сформировать")
         generateButton.addActionListener { generateDayReport() }
-        top.add(generateButton)
+        controls.add(generateButton)
+
+        val kpiPanel = JPanel(GridLayout(1, 4, 8, 8))
+        kpiPanel.border = BorderFactory.createTitledBorder("KPI за день")
+        kpiPanel.add(wrapMetricLabel(reportKpiCalories))
+        kpiPanel.add(wrapMetricLabel(reportKpiProtein))
+        kpiPanel.add(wrapMetricLabel(reportKpiFat))
+        kpiPanel.add(wrapMetricLabel(reportKpiCarbs))
+
+        val statusPanel = JPanel(GridLayout(1, 4, 8, 8))
+        statusPanel.border = BorderFactory.createTitledBorder("Статус норм")
+        statusPanel.add(reportStatusCalories)
+        statusPanel.add(reportStatusProtein)
+        statusPanel.add(reportStatusFat)
+        statusPanel.add(reportStatusCarbs)
+
+        val top = JPanel(BorderLayout(0, 8))
+        top.add(controls, BorderLayout.NORTH)
+        top.add(kpiPanel, BorderLayout.CENTER)
+        top.add(statusPanel, BorderLayout.SOUTH)
 
         reportText.isEditable = false
         reportText.lineWrap = true
@@ -342,6 +392,7 @@ class FoodDiaryGuiApp {
     private fun refreshAllViews() {
         refreshProductTable()
         refreshProductCombo()
+        refreshMealTypeFilter()
         refreshMealsTable()
         generateDayReport()
         refreshWeekReport()
@@ -379,9 +430,13 @@ class FoodDiaryGuiApp {
         mealTableModel.setRowCount(0)
         val date = mealDatePicker.date ?: return
         val daily = state.records[date] ?: return
+        val typeFilter = mealFilterTypeCombo.selectedItem?.toString() ?: ALL_MEAL_TYPES
+        val productFilter = mealFilterProductCombo.selectedItem?.toString() ?: ALL_PRODUCTS
 
         for (meal in daily.meals.sortedBy { it.type.order }) {
+            if (typeFilter != ALL_MEAL_TYPES && meal.type.title != typeFilter) continue
             for (item in meal.items) {
+                if (productFilter != ALL_PRODUCTS && item.productName != productFilter) continue
                 val product = findProductByName(item.productName)
                 if (product != null) {
                     val s = NutritionCalculator.itemStats(product, item.quantity)
@@ -404,16 +459,24 @@ class FoodDiaryGuiApp {
     private fun generateDayReport() {
         val date = reportDatePicker.date ?: run {
             reportText.text = "Выберите корректную дату отчёта"
+            updateReportDashboard(null, null, null, null, null)
             return
         }
 
         val daily = state.records[date]
         if (daily == null || daily.meals.isEmpty()) {
             reportText.text = "Записей за ${date.format(DATE_FORMAT)} нет"
+            updateReportDashboard(null, null, null, null, null)
             return
         }
 
         val total = NutritionCalculator.dailyStats(daily, state.products)
+        val targets = state.profile?.let { NutritionCalculator.targets(it) }
+        val caloriesStatus = targets?.let { statusBySingleTarget(total.totalCalories, it.calories, 0.10, 0.20) }
+        val proteinStatus = targets?.let { statusByRange(total.totalProtein, it.protein) }
+        val fatStatus = targets?.let { statusByRange(total.totalFat, it.fat) }
+        val carbsStatus = targets?.let { statusByRange(total.totalCarbs, it.carbs) }
+        updateReportDashboard(total, caloriesStatus, proteinStatus, fatStatus, carbsStatus)
 
         val report = buildString {
             appendLine("Отчёт за ${date.format(DATE_FORMAT)}")
@@ -439,22 +502,22 @@ class FoodDiaryGuiApp {
             appendLine("Жиры: ${total.totalFat.f1()} г")
             appendLine("Углеводы: ${total.totalCarbs.f1()} г")
 
-            state.profile?.let { profile ->
-                val targets = NutritionCalculator.targets(profile)
+            state.profile?.let { _ ->
+                val profileTargets = targets ?: return@let
                 appendLine()
-                appendLine("Норма калорий: ${targets.calories.f1()} ккал")
-                appendLine("Норма белков: ${targets.protein.min.f1()}-${targets.protein.max.f1()} г")
-                appendLine("Норма жиров: ${targets.fat.min.f1()}-${targets.fat.max.f1()} г")
-                appendLine("Норма углеводов: ${targets.carbs.min.f1()}-${targets.carbs.max.f1()} г")
+                appendLine("Норма калорий: ${profileTargets.calories.f1()} ккал")
+                appendLine("Норма белков: ${profileTargets.protein.min.f1()}-${profileTargets.protein.max.f1()} г")
+                appendLine("Норма жиров: ${profileTargets.fat.min.f1()}-${profileTargets.fat.max.f1()} г")
+                appendLine("Норма углеводов: ${profileTargets.carbs.min.f1()}-${profileTargets.carbs.max.f1()} г")
 
                 appendLine()
                 appendLine("Статус:")
-                appendLine("- Калории: ${statusBySingleTarget(total.totalCalories, targets.calories, 0.10, 0.20).text}")
-                appendLine("- Белки: ${statusByRange(total.totalProtein, targets.protein).text}")
-                appendLine("- Жиры: ${statusByRange(total.totalFat, targets.fat).text}")
-                appendLine("- Углеводы: ${statusByRange(total.totalCarbs, targets.carbs).text}")
+                appendLine("- Калории: ${caloriesStatus?.text ?: "-"}")
+                appendLine("- Белки: ${proteinStatus?.text ?: "-"}")
+                appendLine("- Жиры: ${fatStatus?.text ?: "-"}")
+                appendLine("- Углеводы: ${carbsStatus?.text ?: "-"}")
 
-                val recs = NutritionCalculator.recommendations(total, targets)
+                val recs = NutritionCalculator.recommendations(total, profileTargets)
                 if (recs.isNotEmpty()) {
                     appendLine()
                     appendLine("Рекомендации:")
@@ -478,6 +541,26 @@ class FoodDiaryGuiApp {
         val model = DefaultComboBoxModel<String>()
         state.products.sortedBy { it.name.lowercase() }.forEach { model.addElement(it.name) }
         mealProductCombo.model = model
+
+        val filterModel = DefaultComboBoxModel<String>()
+        filterModel.addElement(ALL_PRODUCTS)
+        state.products.sortedBy { it.name.lowercase() }.forEach { filterModel.addElement(it.name) }
+        val current = mealFilterProductCombo.selectedItem?.toString() ?: ALL_PRODUCTS
+        mealFilterProductCombo.model = filterModel
+        mealFilterProductCombo.selectedItem = if ((0 until filterModel.size).any { filterModel.getElementAt(it) == current }) {
+            current
+        } else {
+            ALL_PRODUCTS
+        }
+    }
+
+    private fun refreshMealTypeFilter() {
+        val model = DefaultComboBoxModel<String>()
+        model.addElement(ALL_MEAL_TYPES)
+        MealType.entries.forEach { model.addElement(it.title) }
+        val current = mealFilterTypeCombo.selectedItem?.toString() ?: ALL_MEAL_TYPES
+        mealFilterTypeCombo.model = model
+        mealFilterTypeCombo.selectedItem = if ((0 until model.size).any { model.getElementAt(it) == current }) current else ALL_MEAL_TYPES
     }
 
     private fun fillProductFormFromSelection() {
@@ -729,6 +812,73 @@ class FoodDiaryGuiApp {
         val picker = DatePicker(settings)
         picker.date = initialDate
         return picker
+    }
+
+    private fun wrapMetricLabel(label: JLabel): JPanel {
+        val panel = JPanel(FlowLayout(FlowLayout.LEFT, 6, 6))
+        panel.border = BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(Color(180, 180, 180)),
+            BorderFactory.createEmptyBorder(2, 4, 2, 4)
+        )
+        panel.add(label)
+        return panel
+    }
+
+    private fun createStatusBadge(text: String): JLabel {
+        val label = JLabel(text)
+        label.isOpaque = true
+        label.border = BorderFactory.createEmptyBorder(6, 8, 6, 8)
+        label.background = Color(210, 210, 210)
+        return label
+    }
+
+    private fun updateReportDashboard(
+        total: NutritionStats?,
+        caloriesStatus: MetricStatus?,
+        proteinStatus: MetricStatus?,
+        fatStatus: MetricStatus?,
+        carbsStatus: MetricStatus?
+    ) {
+        if (total == null) {
+            reportKpiCalories.text = "Калории: -"
+            reportKpiProtein.text = "Белки: -"
+            reportKpiFat.text = "Жиры: -"
+            reportKpiCarbs.text = "Углеводы: -"
+        } else {
+            reportKpiCalories.text = "Калории: ${total.totalCalories.f1()} ккал"
+            reportKpiProtein.text = "Белки: ${total.totalProtein.f1()} г"
+            reportKpiFat.text = "Жиры: ${total.totalFat.f1()} г"
+            reportKpiCarbs.text = "Углеводы: ${total.totalCarbs.f1()} г"
+        }
+
+        applyStatusBadge(reportStatusCalories, "Калории", caloriesStatus)
+        applyStatusBadge(reportStatusProtein, "Белки", proteinStatus)
+        applyStatusBadge(reportStatusFat, "Жиры", fatStatus)
+        applyStatusBadge(reportStatusCarbs, "Углеводы", carbsStatus)
+    }
+
+    private fun applyStatusBadge(label: JLabel, metricName: String, status: MetricStatus?) {
+        if (status == null) {
+            label.text = "$metricName: нет профиля"
+            label.background = Color(170, 170, 170)
+            label.foreground = Color(20, 20, 20)
+            return
+        }
+        label.text = "$metricName: ${status.text}"
+        when (status.text) {
+            "в норме" -> {
+                label.background = Color(76, 175, 80)
+                label.foreground = Color.WHITE
+            }
+            "умеренное отклонение" -> {
+                label.background = Color(255, 193, 7)
+                label.foreground = Color(25, 25, 25)
+            }
+            else -> {
+                label.background = Color(244, 67, 54)
+                label.foreground = Color.WHITE
+            }
+        }
     }
 
     private fun info(message: String) {
