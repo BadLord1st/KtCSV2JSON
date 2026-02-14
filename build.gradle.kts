@@ -14,7 +14,6 @@ dependencies {
     implementation("org.apache.commons:commons-csv:1.12.0")
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.18.2")
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.18.2")
-    implementation("com.googlecode.lanterna:lanterna:3.1.2")
 }
 
 application {
