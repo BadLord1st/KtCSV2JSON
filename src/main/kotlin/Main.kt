@@ -16,11 +16,10 @@ import com.googlecode.lanterna.gui2.Panel
 import com.googlecode.lanterna.gui2.Window
 import com.googlecode.lanterna.gui2.dialogs.MessageDialog
 import com.googlecode.lanterna.gui2.dialogs.TextInputDialog
-import com.googlecode.lanterna.screen.TerminalScreen
+import com.googlecode.lanterna.screen.Screen
 import com.googlecode.lanterna.terminal.DefaultTerminalFactory
-import com.googlecode.lanterna.terminal.Terminal
-import com.googlecode.lanterna.terminal.swing.SwingTerminalFrame
 import java.io.File
+import java.io.IOException
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -43,15 +42,20 @@ class FoodDiaryTuiApp {
     private val state: AppState = loadState()
 
     fun run() {
-        val terminalFactory = DefaultTerminalFactory().setTerminalEmulatorTitle("Пищевой дневник")
-        val terminal: Terminal = terminalFactory.createTerminal()
-        val screen = TerminalScreen(terminal)
+        val terminalFactory = DefaultTerminalFactory()
+            .setForceTextTerminal(true)
+            .setPreferTerminalEmulator(false)
+
+        val screen: Screen = try {
+            terminalFactory.createScreen()
+        } catch (e: IOException) {
+            println("Не удалось запустить TUI в текущем терминале: ${e.message}")
+            println("Запустите приложение в обычном системном терминале (Terminal/iTerm).")
+            return
+        }
+
         screen.startScreen()
         screen.cursorPosition = null
-        if (terminal is SwingTerminalFrame) {
-            terminal.requestFocus()
-            terminal.requestFocusInWindow()
-        }
 
         try {
             val gui = MultiWindowTextGUI(screen)
@@ -59,9 +63,6 @@ class FoodDiaryTuiApp {
         } finally {
             saveState()
             screen.stopScreen()
-            if (terminal is SwingTerminalFrame) {
-                terminal.dispose()
-            }
         }
     }
 
