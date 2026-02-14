@@ -13,7 +13,6 @@ import com.googlecode.lanterna.gui2.Label
 import com.googlecode.lanterna.gui2.LinearLayout
 import com.googlecode.lanterna.gui2.MultiWindowTextGUI
 import com.googlecode.lanterna.gui2.Panel
-import com.googlecode.lanterna.gui2.SeparateTextGUIThread
 import com.googlecode.lanterna.gui2.Window
 import com.googlecode.lanterna.gui2.dialogs.MessageDialog
 import com.googlecode.lanterna.gui2.dialogs.TextInputDialog
@@ -47,7 +46,7 @@ class FoodDiaryTuiApp {
         screen.cursorPosition = null
 
         try {
-            val gui = MultiWindowTextGUI(SeparateTextGUIThread.Factory(), screen)
+            val gui = MultiWindowTextGUI(screen)
             openMainWindow(gui)
         } finally {
             saveState()
