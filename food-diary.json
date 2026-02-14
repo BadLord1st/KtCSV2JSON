@@ -1,0 +1,335 @@
+{
+  "products" : [ {
+    "name" : "Гречка",
+    "calories" : 343.0,
+    "protein" : 13.3,
+    "fat" : 3.4,
+    "carbs" : 71.5
+  }, {
+    "name" : "Рис",
+    "calories" : 344.0,
+    "protein" : 6.7,
+    "fat" : 0.7,
+    "carbs" : 78.9
+  }, {
+    "name" : "Овсянка",
+    "calories" : 352.0,
+    "protein" : 12.3,
+    "fat" : 6.1,
+    "carbs" : 59.5
+  }, {
+    "name" : "Пшено",
+    "calories" : 348.0,
+    "protein" : 11.5,
+    "fat" : 3.3,
+    "carbs" : 66.5
+  }, {
+    "name" : "Булгур",
+    "calories" : 342.0,
+    "protein" : 12.3,
+    "fat" : 1.3,
+    "carbs" : 63.4
+  }, {
+    "name" : "Киноа",
+    "calories" : 368.0,
+    "protein" : 14.1,
+    "fat" : 6.1,
+    "carbs" : 57.2
+  }, {
+    "name" : "Куриная грудка",
+    "calories" : 113.0,
+    "protein" : 23.6,
+    "fat" : 1.9,
+    "carbs" : 0.4
+  }, {
+    "name" : "Индейка",
+    "calories" : 114.0,
+    "protein" : 24.1,
+    "fat" : 1.0,
+    "carbs" : 0.0
+  }, {
+    "name" : "Говядина",
+    "calories" : 187.0,
+    "protein" : 18.9,
+    "fat" : 12.4,
+    "carbs" : 0.0
+  }, {
+    "name" : "Свинина",
+    "calories" : 259.0,
+    "protein" : 16.0,
+    "fat" : 21.6,
+    "carbs" : 0.0
+  }, {
+    "name" : "Лосось",
+    "calories" : 208.0,
+    "protein" : 20.0,
+    "fat" : 13.0,
+    "carbs" : 0.0
+  }, {
+    "name" : "Тунец",
+    "calories" : 130.0,
+    "protein" : 29.2,
+    "fat" : 0.8,
+    "carbs" : 0.0
+  }, {
+    "name" : "Треска",
+    "calories" : 82.0,
+    "protein" : 17.8,
+    "fat" : 0.7,
+    "carbs" : 0.0
+  }, {
+    "name" : "Яйцо куриное",
+    "calories" : 157.0,
+    "protein" : 12.7,
+    "fat" : 11.5,
+    "carbs" : 0.7
+  }, {
+    "name" : "Творог 5%",
+    "calories" : 121.0,
+    "protein" : 17.2,
+    "fat" : 5.0,
+    "carbs" : 1.8
+  }, {
+    "name" : "Творог 9%",
+    "calories" : 159.0,
+    "protein" : 16.7,
+    "fat" : 9.0,
+    "carbs" : 2.0
+  }, {
+    "name" : "Йогурт натуральный",
+    "calories" : 66.0,
+    "protein" : 5.0,
+    "fat" : 3.2,
+    "carbs" : 3.5
+  }, {
+    "name" : "Кефир 2.5%",
+    "calories" : 53.0,
+    "protein" : 2.9,
+    "fat" : 2.5,
+    "carbs" : 4.0
+  }, {
+    "name" : "Молоко 2.5%",
+    "calories" : 52.0,
+    "protein" : 2.8,
+    "fat" : 2.5,
+    "carbs" : 4.7
+  }, {
+    "name" : "Сыр твёрдый",
+    "calories" : 352.0,
+    "protein" : 24.1,
+    "fat" : 29.5,
+    "carbs" : 0.3
+  }, {
+    "name" : "Сметана 15%",
+    "calories" : 158.0,
+    "protein" : 2.6,
+    "fat" : 15.0,
+    "carbs" : 3.0
+  }, {
+    "name" : "Фасоль",
+    "calories" : 307.0,
+    "protein" : 21.0,
+    "fat" : 2.0,
+    "carbs" : 47.0
+  }, {
+    "name" : "Чечевица",
+    "calories" : 295.0,
+    "protein" : 24.0,
+    "fat" : 1.5,
+    "carbs" : 46.3
+  }, {
+    "name" : "Нут",
+    "calories" : 364.0,
+    "protein" : 19.3,
+    "fat" : 6.0,
+    "carbs" : 61.0
+  }, {
+    "name" : "Картофель",
+    "calories" : 80.0,
+    "protein" : 2.0,
+    "fat" : 0.4,
+    "carbs" : 18.1
+  }, {
+    "name" : "Батат",
+    "calories" : 86.0,
+    "protein" : 1.6,
+    "fat" : 0.1,
+    "carbs" : 20.1
+  }, {
+    "name" : "Брокколи",
+    "calories" : 34.0,
+    "protein" : 2.8,
+    "fat" : 0.4,
+    "carbs" : 6.6
+  }, {
+    "name" : "Цветная капуста",
+    "calories" : 30.0,
+    "protein" : 2.5,
+    "fat" : 0.3,
+    "carbs" : 5.4
+  }, {
+    "name" : "Огурец",
+    "calories" : 15.0,
+    "protein" : 0.8,
+    "fat" : 0.1,
+    "carbs" : 2.8
+  }, {
+    "name" : "Помидор",
+    "calories" : 20.0,
+    "protein" : 0.9,
+    "fat" : 0.2,
+    "carbs" : 3.9
+  }, {
+    "name" : "Морковь",
+    "calories" : 41.0,
+    "protein" : 0.9,
+    "fat" : 0.2,
+    "carbs" : 9.6
+  }, {
+    "name" : "Свёкла",
+    "calories" : 43.0,
+    "protein" : 1.6,
+    "fat" : 0.2,
+    "carbs" : 9.6
+  }, {
+    "name" : "Лук",
+    "calories" : 40.0,
+    "protein" : 1.4,
+    "fat" : 0.2,
+    "carbs" : 8.2
+  }, {
+    "name" : "Капуста белокочанная",
+    "calories" : 27.0,
+    "protein" : 1.8,
+    "fat" : 0.1,
+    "carbs" : 4.7
+  }, {
+    "name" : "Авокадо",
+    "calories" : 160.0,
+    "protein" : 2.0,
+    "fat" : 14.7,
+    "carbs" : 8.5
+  }, {
+    "name" : "Яблоко",
+    "calories" : 47.0,
+    "protein" : 0.4,
+    "fat" : 0.4,
+    "carbs" : 9.8
+  }, {
+    "name" : "Банан",
+    "calories" : 89.0,
+    "protein" : 1.5,
+    "fat" : 0.5,
+    "carbs" : 21.8
+  }, {
+    "name" : "Апельсин",
+    "calories" : 43.0,
+    "protein" : 0.9,
+    "fat" : 0.2,
+    "carbs" : 8.1
+  }, {
+    "name" : "Груша",
+    "calories" : 42.0,
+    "protein" : 0.4,
+    "fat" : 0.3,
+    "carbs" : 10.9
+  }, {
+    "name" : "Киви",
+    "calories" : 48.0,
+    "protein" : 1.0,
+    "fat" : 0.6,
+    "carbs" : 10.3
+  }, {
+    "name" : "Виноград",
+    "calories" : 65.0,
+    "protein" : 0.6,
+    "fat" : 0.2,
+    "carbs" : 16.8
+  }, {
+    "name" : "Клубника",
+    "calories" : 32.0,
+    "protein" : 0.7,
+    "fat" : 0.3,
+    "carbs" : 5.7
+  }, {
+    "name" : "Черника",
+    "calories" : 44.0,
+    "protein" : 1.1,
+    "fat" : 0.6,
+    "carbs" : 7.6
+  }, {
+    "name" : "Миндаль",
+    "calories" : 609.0,
+    "protein" : 18.6,
+    "fat" : 53.7,
+    "carbs" : 13.0
+  }, {
+    "name" : "Грецкий орех",
+    "calories" : 654.0,
+    "protein" : 15.2,
+    "fat" : 65.2,
+    "carbs" : 7.0
+  }, {
+    "name" : "Семечки подсолнечника",
+    "calories" : 601.0,
+    "protein" : 20.7,
+    "fat" : 52.9,
+    "carbs" : 10.5
+  }, {
+    "name" : "Оливковое масло",
+    "calories" : 898.0,
+    "protein" : 0.0,
+    "fat" : 99.8,
+    "carbs" : 0.0
+  }, {
+    "name" : "Подсолнечное масло",
+    "calories" : 899.0,
+    "protein" : 0.0,
+    "fat" : 99.9,
+    "carbs" : 0.0
+  }, {
+    "name" : "Хлеб ржаной",
+    "calories" : 214.0,
+    "protein" : 6.6,
+    "fat" : 1.2,
+    "carbs" : 43.3
+  }, {
+    "name" : "Хлеб цельнозерновой",
+    "calories" : 247.0,
+    "protein" : 13.0,
+    "fat" : 4.2,
+    "carbs" : 41.0
+  }, {
+    "name" : "Макароны",
+    "calories" : 333.0,
+    "protein" : 10.4,
+    "fat" : 1.1,
+    "carbs" : 69.7
+  }, {
+    "name" : "Шоколад тёмный",
+    "calories" : 539.0,
+    "protein" : 6.2,
+    "fat" : 35.4,
+    "carbs" : 48.2
+  }, {
+    "name" : "Мёд",
+    "calories" : 329.0,
+    "protein" : 0.8,
+    "fat" : 0.0,
+    "carbs" : 81.5
+  }, {
+    "name" : "Сахар",
+    "calories" : 398.0,
+    "protein" : 0.0,
+    "fat" : 0.0,
+    "carbs" : 99.8
+  }, {
+    "name" : "Арахисовая паста",
+    "calories" : 588.0,
+    "protein" : 25.0,
+    "fat" : 50.0,
+    "carbs" : 20.0
+  } ],
+  "records" : { },
+  "profile" : null
+}
