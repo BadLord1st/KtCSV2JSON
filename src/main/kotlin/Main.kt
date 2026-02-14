@@ -8,6 +8,7 @@ import java.awt.GridLayout
 import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.Period
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import javax.swing.BorderFactory
@@ -29,6 +30,8 @@ import javax.swing.ListSelectionModel
 import javax.swing.SpinnerNumberModel
 import javax.swing.SwingUtilities
 import javax.swing.WindowConstants
+import javax.swing.event.DocumentEvent
+import javax.swing.event.DocumentListener
 import javax.swing.table.DefaultTableModel
 import kotlin.math.abs
 
@@ -65,7 +68,8 @@ class FoodDiaryGuiApp {
     private val productFatField = JTextField()
     private val productCarbsField = JTextField()
 
-    private val profileAgeSpinner = JSpinner(SpinnerNumberModel(30, 10, 120, 1))
+    private val profileBirthDateField = JTextField(LocalDate.now().minusYears(30).format(DATE_FORMAT), 10)
+    private val profileAgeLabel = JLabel("Возраст: 30 лет")
     private val profileGenderCombo = JComboBox(Gender.entries.toTypedArray())
     private val profileWeightSpinner = JSpinner(SpinnerNumberModel(70.0, 20.0, 400.0, 0.5))
     private val profileHeightSpinner = JSpinner(SpinnerNumberModel(170.0, 100.0, 260.0, 0.5))
@@ -215,9 +219,12 @@ class FoodDiaryGuiApp {
         val panel = JPanel(BorderLayout(10, 10))
         panel.border = BorderFactory.createEmptyBorder(10, 10, 10, 10)
 
-        val form = JPanel(GridLayout(5, 2, 8, 8))
+        val form = JPanel(GridLayout(6, 2, 8, 8))
+        form.add(JLabel("Дата рождения (дд.мм.гггг)"))
+        form.add(profileBirthDateField)
+
         form.add(JLabel("Возраст"))
-        form.add(profileAgeSpinner)
+        form.add(profileAgeLabel)
 
         form.add(JLabel("Пол"))
         form.add(profileGenderCombo)
@@ -230,6 +237,8 @@ class FoodDiaryGuiApp {
 
         form.add(JLabel("Активность"))
         form.add(profileActivityCombo)
+
+        profileBirthDateField.document.addDocumentListener(simpleDocumentListener { updateAgePreview() })
 
         val saveButton = JButton("Сохранить профиль")
         saveButton.addActionListener { saveProfileFromForm() }
@@ -538,16 +547,27 @@ class FoodDiaryGuiApp {
 
     private fun loadProfileToForm() {
         val p = state.profile ?: return
-        profileAgeSpinner.value = p.age
+        val birthDate = p.birthDate ?: p.age?.let { LocalDate.now().minusYears(it.toLong()) }
+        if (birthDate != null) {
+            profileBirthDateField.text = birthDate.format(DATE_FORMAT)
+        }
         profileGenderCombo.selectedItem = p.gender
         profileWeightSpinner.value = p.weight
         profileHeightSpinner.value = p.height
         profileActivityCombo.selectedItem = p.activityLevel
+        updateAgePreview()
     }
 
     private fun saveProfileFromForm() {
+        val birthDate = parseDateOrShow(profileBirthDateField.text) ?: return
+        val age = calculateAgeYears(birthDate)
+        if (age < 0) {
+            error("Дата рождения не может быть в будущем")
+            return
+        }
         val profile = UserProfile(
-            age = (profileAgeSpinner.value as Number).toInt(),
+            birthDate = birthDate,
+            age = null,
             gender = profileGenderCombo.selectedItem as Gender,
             weight = (profileWeightSpinner.value as Number).toDouble(),
             height = (profileHeightSpinner.value as Number).toDouble(),
@@ -563,11 +583,13 @@ class FoodDiaryGuiApp {
     private fun updateProfileNorms() {
         val profile = state.profile
         if (profile == null) {
+            profileAgeLabel.text = "Возраст: -"
             profileNormLabel.text = "Норма калорий: -"
             profileMacrosLabel.text = "Нормы БЖУ: -"
             return
         }
 
+        profileAgeLabel.text = "Возраст: ${profile.actualAge()} лет"
         val t = NutritionCalculator.targets(profile)
         profileNormLabel.text = "Норма калорий: ${t.calories.f1()} ккал/сутки"
         profileMacrosLabel.text =
@@ -649,6 +671,29 @@ class FoodDiaryGuiApp {
             return null
         }
         return parsed
+    }
+
+    private fun updateAgePreview() {
+        val birthDate = parseDateSilently(profileBirthDateField.text)
+        if (birthDate == null) {
+            profileAgeLabel.text = "Возраст: -"
+            return
+        }
+        val age = calculateAgeYears(birthDate)
+        profileAgeLabel.text = if (age >= 0) "Возраст: $age лет" else "Возраст: некорректная дата"
+    }
+
+    private fun calculateAgeYears(birthDate: LocalDate, on: LocalDate = LocalDate.now()): Int {
+        if (birthDate.isAfter(on)) return -1
+        return Period.between(birthDate, on).years
+    }
+
+    private fun simpleDocumentListener(onChange: () -> Unit): DocumentListener {
+        return object : DocumentListener {
+            override fun insertUpdate(e: DocumentEvent?) = onChange()
+            override fun removeUpdate(e: DocumentEvent?) = onChange()
+            override fun changedUpdate(e: DocumentEvent?) = onChange()
+        }
     }
 
     private fun info(message: String) {
@@ -748,9 +793,10 @@ object NutritionCalculator {
     }
 
     fun targets(profile: UserProfile): NutritionTargets {
+        val age = profile.actualAge()
         val base = when (profile.gender) {
-            Gender.МУЖСКОЙ -> 10 * profile.weight + 6.25 * profile.height - 5 * profile.age + 5
-            Gender.ЖЕНСКИЙ -> 10 * profile.weight + 6.25 * profile.height - 5 * profile.age - 161
+            Gender.МУЖСКОЙ -> 10 * profile.weight + 6.25 * profile.height - 5 * age + 5
+            Gender.ЖЕНСКИЙ -> 10 * profile.weight + 6.25 * profile.height - 5 * age - 161
         }
         val calories = base * profile.activityLevel.coefficient
 
@@ -819,12 +865,22 @@ data class DailyRecord(
 )
 
 data class UserProfile(
-    val age: Int,
+    val birthDate: LocalDate? = null,
+    val age: Int? = null,
     val gender: Gender,
     val weight: Double,
     val height: Double,
     val activityLevel: ActivityLevel
-)
+) {
+    fun actualAge(onDate: LocalDate = LocalDate.now()): Int {
+        val calculated = when {
+            birthDate != null && !birthDate.isAfter(onDate) -> Period.between(birthDate, onDate).years
+            age != null -> age
+            else -> 30
+        }
+        return calculated.coerceIn(0, 120)
+    }
+}
 
 data class NutritionStats(
     val totalCalories: Double = 0.0,
