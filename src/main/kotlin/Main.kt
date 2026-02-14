@@ -16,8 +16,10 @@ import com.googlecode.lanterna.gui2.Panel
 import com.googlecode.lanterna.gui2.Window
 import com.googlecode.lanterna.gui2.dialogs.MessageDialog
 import com.googlecode.lanterna.gui2.dialogs.TextInputDialog
-import com.googlecode.lanterna.screen.Screen
+import com.googlecode.lanterna.screen.TerminalScreen
 import com.googlecode.lanterna.terminal.DefaultTerminalFactory
+import com.googlecode.lanterna.terminal.Terminal
+import com.googlecode.lanterna.terminal.swing.SwingTerminalFrame
 import java.io.File
 import java.io.IOException
 import java.time.DayOfWeek
@@ -42,20 +44,27 @@ class FoodDiaryTuiApp {
     private val state: AppState = loadState()
 
     fun run() {
-        val terminalFactory = DefaultTerminalFactory()
-            .setForceTextTerminal(true)
-            .setPreferTerminalEmulator(false)
-
-        val screen: Screen = try {
-            terminalFactory.createScreen()
+        val (terminal, usesEmulator) = try {
+            DefaultTerminalFactory()
+                .setForceTextTerminal(true)
+                .setPreferTerminalEmulator(false)
+                .createTerminal() to false
         } catch (e: IOException) {
-            println("Не удалось запустить TUI в текущем терминале: ${e.message}")
-            println("Запустите приложение в обычном системном терминале (Terminal/iTerm).")
-            return
+            println("Текущий tty недоступен (${e.message}). Переключаюсь на оконный режим TUI.")
+            DefaultTerminalFactory()
+                .setForceTextTerminal(false)
+                .setPreferTerminalEmulator(true)
+                .setTerminalEmulatorTitle("Пищевой дневник")
+                .createTerminal() to true
         }
 
+        val screen = TerminalScreen(terminal)
         screen.startScreen()
         screen.cursorPosition = null
+        if (usesEmulator && terminal is SwingTerminalFrame) {
+            terminal.requestFocus()
+            terminal.requestFocusInWindow()
+        }
 
         try {
             val gui = MultiWindowTextGUI(screen)
@@ -63,6 +72,9 @@ class FoodDiaryTuiApp {
         } finally {
             saveState()
             screen.stopScreen()
+            if (usesEmulator && terminal is SwingTerminalFrame) {
+                terminal.dispose()
+            }
         }
     }
 
