@@ -4,6 +4,8 @@ import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
 import com.formdev.flatlaf.FlatDarkLaf
 import com.formdev.flatlaf.FlatLightLaf
+import com.formdev.flatlaf.themes.FlatMacDarkLaf
+import com.formdev.flatlaf.themes.FlatMacLightLaf
 import com.github.lgooddatepicker.components.DatePicker
 import com.github.lgooddatepicker.components.DatePickerSettings
 import java.awt.BorderLayout
@@ -11,7 +13,10 @@ import java.awt.Color
 import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.Font
+import java.awt.Graphics
+import java.awt.Graphics2D
 import java.awt.GridLayout
+import java.awt.RenderingHints
 import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -39,6 +44,7 @@ import javax.swing.SwingUtilities
 import javax.swing.UIManager
 import javax.swing.WindowConstants
 import javax.swing.table.DefaultTableModel
+import kotlin.math.max
 import kotlin.math.abs
 
 private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
@@ -99,10 +105,61 @@ class FoodDiaryGuiApp {
     private val reportText = JTextArea(16, 70)
 
     private val weekDatePicker = createDatePicker(LocalDate.now())
+    private val weekMetricCombo = JComboBox(WeekMetric.entries.toTypedArray())
     private val weekTableModel = nonEditableModel("Дата", "Ккал", "Белки", "Жиры", "Углеводы")
     private val weekTable = JTable(weekTableModel)
     private val weekSummaryLabel = JLabel("Среднее за неделю: -")
     private val weekTrendLabel = JLabel("Динамика: -")
+    private var weekChartData: List<Pair<LocalDate, NutritionStats>> = emptyList()
+    private val weekChartPanel = object : JPanel() {
+        override fun paintComponent(g: Graphics) {
+            super.paintComponent(g)
+            val g2 = g as Graphics2D
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+
+            if (weekChartData.isEmpty()) {
+                g2.color = if (isDarkTheme()) Color(180, 180, 180) else Color(90, 90, 90)
+                g2.drawString("Недостаточно данных для графика", 16, height / 2)
+                return
+            }
+
+            val left = 40
+            val right = width - 20
+            val top = 20
+            val bottom = height - 30
+            if (right <= left || bottom <= top) return
+
+            val values = weekChartData.map { (_, stats) -> weekMetricCombo.selectedItem.let { (it as WeekMetric).extract(stats) } }
+            val maxValue = max(values.maxOrNull() ?: 0.0, 1.0)
+
+            g2.color = if (isDarkTheme()) Color(120, 120, 120) else Color(180, 180, 180)
+            g2.drawLine(left, bottom, right, bottom)
+            g2.drawLine(left, top, left, bottom)
+
+            val lineColor = if (isDarkTheme()) Color(120, 190, 255) else Color(33, 150, 243)
+            g2.color = lineColor
+            var prevX = -1
+            var prevY = -1
+            val count = weekChartData.size
+            weekChartData.forEachIndexed { index, (date, stats) ->
+                val value = (weekMetricCombo.selectedItem as WeekMetric).extract(stats)
+                val x = if (count == 1) left else left + ((right - left) * index / (count - 1))
+                val y = bottom - ((bottom - top) * (value / maxValue)).toInt()
+
+                if (prevX >= 0) g2.drawLine(prevX, prevY, x, y)
+                g2.fillOval(x - 3, y - 3, 6, 6)
+
+                g2.color = if (isDarkTheme()) Color(200, 200, 200) else Color(70, 70, 70)
+                g2.drawString(date.format(DateTimeFormatter.ofPattern("dd.MM")), x - 14, bottom + 15)
+                g2.color = lineColor
+                prevX = x
+                prevY = y
+            }
+
+            g2.color = if (isDarkTheme()) Color(200, 200, 200) else Color(70, 70, 70)
+            g2.drawString("${(weekMetricCombo.selectedItem as WeekMetric).title}, max: ${maxValue.f1()}", left, top - 6)
+        }
+    }
     private val themeCombo = JComboBox(ThemeMode.entries.toTypedArray())
 
     fun show() {
@@ -347,18 +404,28 @@ class FoodDiaryGuiApp {
         val top = JPanel()
         top.add(JLabel("Дата недели:"))
         top.add(weekDatePicker)
+        top.add(JLabel("График:"))
+        top.add(weekMetricCombo)
         val refreshButton = JButton("Сформировать")
         refreshButton.addActionListener { refreshWeekReport() }
         top.add(refreshButton)
+        weekMetricCombo.addActionListener { weekChartPanel.repaint() }
 
         val summary = JPanel(GridLayout(2, 1))
         summary.border = BorderFactory.createTitledBorder("Итоги")
         summary.add(weekSummaryLabel)
         summary.add(weekTrendLabel)
 
+        weekChartPanel.border = BorderFactory.createTitledBorder("Динамика")
+        weekChartPanel.preferredSize = Dimension(360, 220)
+
+        val bottom = JPanel(BorderLayout(8, 8))
+        bottom.add(summary, BorderLayout.NORTH)
+        bottom.add(weekChartPanel, BorderLayout.CENTER)
+
         panel.add(top, BorderLayout.NORTH)
         panel.add(JScrollPane(weekTable), BorderLayout.CENTER)
-        panel.add(summary, BorderLayout.SOUTH)
+        panel.add(bottom, BorderLayout.SOUTH)
         return panel
     }
 
@@ -738,6 +805,7 @@ class FoodDiaryGuiApp {
         val weekStart = referenceDate.with(DayOfWeek.MONDAY)
         val weekDates = (0..6).map { weekStart.plusDays(it.toLong()) }
         val records = weekDates.mapNotNull { state.records[it] }.sortedBy { it.date }
+        weekChartData = records.map { it.date to NutritionCalculator.dailyStats(it, state.products) }
 
         records.forEach { daily ->
             val s = NutritionCalculator.dailyStats(daily, state.products)
@@ -757,6 +825,7 @@ class FoodDiaryGuiApp {
             "Среднее за неделю: ${w.average.totalCalories.f1()} ккал, " +
                 "Б ${w.average.totalProtein.f1()} / Ж ${w.average.totalFat.f1()} / У ${w.average.totalCarbs.f1()}"
         weekTrendLabel.text = "Динамика: ${w.trend}"
+        weekChartPanel.repaint()
     }
 
     private fun loadState(): AppState {
@@ -892,13 +961,46 @@ class FoodDiaryGuiApp {
     private fun applyTheme(mode: ThemeMode) {
         try {
             when (mode) {
-                ThemeMode.SYSTEM -> UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
+                ThemeMode.SYSTEM -> applySystemTheme()
                 ThemeMode.LIGHT -> FlatLightLaf.setup()
                 ThemeMode.DARK -> FlatDarkLaf.setup()
             }
         } catch (_: Exception) {
             UIManager.getCrossPlatformLookAndFeelClassName().let { UIManager.setLookAndFeel(it) }
         }
+    }
+
+    private fun applySystemTheme() {
+        if (isMac()) {
+            if (isMacDarkMode()) FlatMacDarkLaf.setup() else FlatMacLightLaf.setup()
+        } else {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
+        }
+    }
+
+    private fun isMac(): Boolean = System.getProperty("os.name").contains("Mac", ignoreCase = true)
+
+    private fun isMacDarkMode(): Boolean {
+        return try {
+            val desktopProp = java.awt.Toolkit.getDefaultToolkit()
+                .getDesktopProperty("apple.awt.application.appearance")?.toString()
+            if (desktopProp != null && desktopProp.contains("dark", ignoreCase = true)) {
+                true
+            } else {
+                val process = ProcessBuilder("defaults", "read", "-g", "AppleInterfaceStyle").start()
+                val output = process.inputStream.bufferedReader().readText().trim()
+                process.waitFor()
+                output.equals("Dark", ignoreCase = true)
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun isDarkTheme(): Boolean {
+        val bg = UIManager.getColor("Panel.background") ?: return false
+        val luminance = (0.2126 * bg.red + 0.7152 * bg.green + 0.0722 * bg.blue)
+        return luminance < 130
     }
 
     private fun nonEditableModel(vararg headers: String): DefaultTableModel {
@@ -1136,6 +1238,15 @@ enum class ThemeMode(private val title: String) {
     SYSTEM("Системная"),
     LIGHT("Светлая"),
     DARK("Тёмная");
+
+    override fun toString(): String = title
+}
+
+enum class WeekMetric(val title: String, val extract: (NutritionStats) -> Double) {
+    CALORIES("Калории", { it.totalCalories }),
+    PROTEIN("Белки", { it.totalProtein }),
+    FAT("Жиры", { it.totalFat }),
+    CARBS("Углеводы", { it.totalCarbs });
 
     override fun toString(): String = title
 }
