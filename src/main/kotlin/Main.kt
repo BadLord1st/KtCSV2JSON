@@ -2,6 +2,23 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.databind.SerializationFeature
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
+import com.googlecode.lanterna.TerminalSize
+import com.googlecode.lanterna.gui2.BasicWindow
+import com.googlecode.lanterna.gui2.Button
+import com.googlecode.lanterna.gui2.ComboBox
+import com.googlecode.lanterna.gui2.Direction
+import com.googlecode.lanterna.gui2.EmptySpace
+import com.googlecode.lanterna.gui2.GridLayout
+import com.googlecode.lanterna.gui2.Label
+import com.googlecode.lanterna.gui2.LinearLayout
+import com.googlecode.lanterna.gui2.MultiWindowTextGUI
+import com.googlecode.lanterna.gui2.Panel
+import com.googlecode.lanterna.gui2.SeparateTextGUIThread
+import com.googlecode.lanterna.gui2.Window
+import com.googlecode.lanterna.gui2.dialogs.MessageDialog
+import com.googlecode.lanterna.gui2.dialogs.TextInputDialog
+import com.googlecode.lanterna.screen.Screen
+import com.googlecode.lanterna.terminal.DefaultTerminalFactory
 import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -14,10 +31,10 @@ private const val STORAGE_FILE = "food-diary.json"
 private const val PAGE_SIZE = 3
 
 fun main() {
-    FoodDiaryApp().run()
+    FoodDiaryTuiApp().run()
 }
 
-class FoodDiaryApp {
+class FoodDiaryTuiApp {
     private val mapper = jacksonObjectMapper()
         .findAndRegisterModules()
         .enable(SerializationFeature.INDENT_OUTPUT)
@@ -25,174 +42,174 @@ class FoodDiaryApp {
     private val state: AppState = loadState()
 
     fun run() {
-        println("Пищевой дневник")
-        try {
-            loop@ while (true) {
-                println()
-                println("1. Ввести приём пищи")
-                println("2. Просмотреть отчёт за день")
-                println("3. Управление продуктами")
-                println("4. Настроить профиль")
-                println("5. История и отчёт за неделю")
-                println("6. Сохранить и выйти")
+        val screen: Screen = DefaultTerminalFactory().createScreen()
+        screen.startScreen()
+        screen.cursorPosition = null
 
-                when (readInt("Выберите действие: ", 1, 6)) {
-                    1 -> inputMeal()
-                    2 -> printDailyReport()
-                    3 -> manageProducts()
-                    4 -> setupProfile()
-                    5 -> printWeeklyHistoryAndStats()
-                    6 -> {
-                        saveState()
-                        println("Данные сохранены. До свидания!")
-                        break@loop
-                    }
-                }
-            }
-        } catch (_: EndOfInputException) {
+        try {
+            val gui = MultiWindowTextGUI(SeparateTextGUIThread.Factory(), screen)
+            openMainWindow(gui)
+        } finally {
             saveState()
-            println()
-            println("Ввод завершён. Данные сохранены.")
+            screen.stopScreen()
         }
     }
 
-    private fun inputMeal() {
-        val date = readDate("Введите дату (дд.мм.гггг) или Enter для сегодня: ", allowEmpty = true) ?: LocalDate.now()
-        val mealType = readMealType()
+    private fun openMainWindow(gui: MultiWindowTextGUI) {
+        val window = BasicWindow("Пищевой дневник")
+        window.setHints(listOf(Window.Hint.CENTERED))
 
-        val mealItems = mutableListOf<MealItem>()
+        val panel = Panel(LinearLayout(Direction.VERTICAL))
+        panel.addComponent(Label("TUI-версия дневника питания"))
+        panel.addComponent(EmptySpace(TerminalSize(1, 1)))
+
+        panel.addComponent(Button("1. Ввести приём пищи") { inputMeal(gui) })
+        panel.addComponent(Button("2. Просмотреть отчёт за день") { showDailyReport(gui) })
+        panel.addComponent(Button("3. Управление продуктами") { openProductMenu(gui) })
+        panel.addComponent(Button("4. Настроить профиль") { setupProfile(gui) })
+        panel.addComponent(Button("5. История и отчёт за неделю") { showWeeklyHistory(gui) })
+        panel.addComponent(Button("6. Сохранить и выйти") {
+            saveState()
+            window.close()
+        })
+
+        window.component = panel
+        gui.addWindowAndWait(window)
+    }
+
+    private fun inputMeal(gui: MultiWindowTextGUI) {
+        val date = askDate(gui, "Дата", "Введите дату (дд.мм.гггг), пусто = сегодня", allowEmpty = true) ?: LocalDate.now()
+        val mealType = chooseMealType(gui) ?: return
+
+        val items = mutableListOf<MealItem>()
         while (true) {
-            println()
-            println("Добавление продукта (доступно ${state.products.size}):")
-            val productName = readProductNameOrList()
-            val product = findProductByName(productName)
-            if (product == null) {
-                println("Продукт не найден. Попробуйте ещё раз.")
-                continue
-            }
-            val grams = readInt("Количество (г): ", 1, 5000)
-            mealItems += MealItem(productName = product.name, quantity = grams)
+            val product = chooseProduct(gui) ?: return
+            val grams = askInt(gui, "Количество", "Количество (г)", 1, 5000) ?: return
+            items += MealItem(productName = product.name, quantity = grams)
 
-            val more = readChoice("Добавить ещё продукт в этот приём пищи? (д/н): ", listOf("д", "н"))
-            if (more == "н") break
+            if (!askYesNo(gui, "Добавить", "Добавить ещё продукт в этот приём пищи?")) break
         }
 
-        if (mealItems.isEmpty()) {
-            println("Приём пищи не добавлен: список продуктов пуст.")
+        if (items.isEmpty()) {
+            info(gui, "Ввод", "Список продуктов пуст. Приём пищи не добавлен.")
             return
         }
 
         val daily = state.records.getOrPut(date) { DailyRecord(date = date, meals = mutableListOf()) }
-        val existing = daily.meals.firstOrNull { it.type == mealType }
-        if (existing == null) {
-            daily.meals += Meal(type = mealType, items = mealItems)
+        val meal = daily.meals.firstOrNull { it.type == mealType }
+        if (meal == null) {
+            daily.meals += Meal(type = mealType, items = items)
         } else {
-            existing.items += mealItems
+            meal.items += items
         }
 
-        println("Приём пищи сохранён: ${mealType.title} за ${date.format(DATE_FORMAT)}.")
+        info(gui, "Готово", "Приём пищи сохранён: ${mealType.title} за ${date.format(DATE_FORMAT)}")
     }
 
-    private fun printDailyReport() {
-        val date = readDate("Введите дату отчёта (дд.мм.гггг) или Enter для сегодня: ", allowEmpty = true) ?: LocalDate.now()
+    private fun showDailyReport(gui: MultiWindowTextGUI) {
+        val date = askDate(gui, "Отчёт", "Введите дату (дд.мм.гггг), пусто = сегодня", allowEmpty = true) ?: LocalDate.now()
         val daily = state.records[date]
 
-        println()
-        println("Отчёт за ${date.format(DATE_FORMAT)}")
         if (daily == null || daily.meals.isEmpty()) {
-            println("Записей за этот день нет.")
+            info(gui, "Отчёт", "Записей за ${date.format(DATE_FORMAT)} нет")
             return
         }
 
-        daily.meals.sortedBy { it.type.order }.forEach { meal ->
-            println("${meal.type.title}:")
-            if (meal.items.isEmpty()) {
-                println("- Нет записей")
-            } else {
-                meal.items.forEach { item ->
-                    val product = findProductByName(item.productName)
-                    if (product == null) {
-                        println("- ${item.productName} (${item.quantity}г): продукт удалён из справочника")
-                    } else {
-                        val stats = NutritionCalculator.itemStats(product, item.quantity)
-                        println(
-                            "- ${item.productName} (${item.quantity}г): ${stats.totalCalories.f1()} ккал, " +
-                                "Б:${stats.totalProtein.f1()}г, Ж:${stats.totalFat.f1()}г, У:${stats.totalCarbs.f1()}г"
-                        )
+        val text = buildString {
+            appendLine("Отчёт за ${date.format(DATE_FORMAT)}")
+            appendLine()
+            daily.meals.sortedBy { it.type.order }.forEach { meal ->
+                appendLine("${meal.type.title}:")
+                if (meal.items.isEmpty()) {
+                    appendLine("- Нет записей")
+                } else {
+                    meal.items.forEach { item ->
+                        val product = findProductByName(item.productName)
+                        if (product == null) {
+                            appendLine("- ${item.productName} (${item.quantity}г): продукт отсутствует")
+                        } else {
+                            val stats = NutritionCalculator.itemStats(product, item.quantity)
+                            appendLine(
+                                "- ${item.productName} (${item.quantity}г): ${stats.totalCalories.f1()} ккал, " +
+                                    "Б:${stats.totalProtein.f1()} Ж:${stats.totalFat.f1()} У:${stats.totalCarbs.f1()}"
+                            )
+                        }
                     }
                 }
+                appendLine()
+            }
+
+            append(buildTotalsBlock(NutritionCalculator.dailyStats(daily, state.products)))
+        }
+
+        info(gui, "Отчёт за день", text)
+    }
+
+    private fun openProductMenu(gui: MultiWindowTextGUI) {
+        val window = BasicWindow("Управление продуктами")
+        window.setHints(listOf(Window.Hint.CENTERED))
+
+        val panel = Panel(LinearLayout(Direction.VERTICAL))
+        panel.addComponent(Button("Показать список") { showProducts(gui) })
+        panel.addComponent(Button("Добавить продукт") { addProduct(gui) })
+        panel.addComponent(Button("Редактировать продукт") { editProduct(gui) })
+        panel.addComponent(Button("Удалить продукт") { deleteProduct(gui) })
+        panel.addComponent(Button("Назад") { window.close() })
+
+        window.component = panel
+        gui.addWindowAndWait(window)
+    }
+
+    private fun showProducts(gui: MultiWindowTextGUI) {
+        if (state.products.isEmpty()) {
+            info(gui, "Продукты", "Справочник пуст")
+            return
+        }
+
+        val text = buildString {
+            appendLine("Список продуктов (${state.products.size}):")
+            appendLine()
+            state.products.sortedBy { it.name.lowercase() }.forEachIndexed { i, p ->
+                appendLine(
+                    "${i + 1}. ${p.name}: ${p.calories.f1()} ккал/100г, " +
+                        "Б:${p.protein.f1()} Ж:${p.fat.f1()} У:${p.carbs.f1()}"
+                )
             }
         }
-
-        val total = NutritionCalculator.dailyStats(daily, state.products)
-        printTotalsWithNorms(total)
+        info(gui, "Продукты", text)
     }
 
-    private fun manageProducts() {
-        while (true) {
-            println()
-            println("Управление продуктами")
-            println("1. Показать список")
-            println("2. Добавить продукт")
-            println("3. Редактировать продукт")
-            println("4. Удалить продукт")
-            println("5. Назад")
-
-            when (readInt("Выберите действие: ", 1, 5)) {
-                1 -> printProducts()
-                2 -> addProduct()
-                3 -> editProduct()
-                4 -> deleteProduct()
-                5 -> return
-            }
-        }
-    }
-
-    private fun printProducts() {
-        println("Список продуктов (${state.products.size}):")
-        state.products.sortedBy { it.name.lowercase() }.forEachIndexed { index, product ->
-            println(
-                "${index + 1}. ${product.name}: ${product.calories.f1()} ккал/100г, " +
-                    "Б:${product.protein.f1()} Ж:${product.fat.f1()} У:${product.carbs.f1()}"
-            )
-        }
-    }
-
-    private fun addProduct() {
-        val name = readNonBlank("Введите название продукта: ")
+    private fun addProduct(gui: MultiWindowTextGUI) {
+        val name = askRequiredText(gui, "Добавление продукта", "Название") ?: return
         if (findProductByName(name) != null) {
-            println("Продукт с таким названием уже существует.")
+            info(gui, "Ошибка", "Продукт с таким названием уже существует")
             return
         }
-        val calories = readDouble("Калории (ккал/100г): ", 0.0, 1500.0)
-        val protein = readDouble("Белки (г/100г): ", 0.0, 100.0)
-        val fat = readDouble("Жиры (г/100г): ", 0.0, 100.0)
-        val carbs = readDouble("Углеводы (г/100г): ", 0.0, 100.0)
 
-        state.products += Product(name = name.trim(), calories = calories, protein = protein, fat = fat, carbs = carbs)
-        println("Продукт добавлен.")
+        val calories = askDouble(gui, "Добавление продукта", "Калории (ккал/100г)", 0.0, 1500.0) ?: return
+        val protein = askDouble(gui, "Добавление продукта", "Белки (г/100г)", 0.0, 100.0) ?: return
+        val fat = askDouble(gui, "Добавление продукта", "Жиры (г/100г)", 0.0, 100.0) ?: return
+        val carbs = askDouble(gui, "Добавление продукта", "Углеводы (г/100г)", 0.0, 100.0) ?: return
+
+        state.products += Product(name.trim(), calories, protein, fat, carbs)
+        info(gui, "Готово", "Продукт добавлен")
     }
 
-    private fun editProduct() {
-        val name = readNonBlank("Введите название продукта для редактирования: ")
-        val product = findProductByName(name)
-        if (product == null) {
-            println("Продукт не найден.")
+    private fun editProduct(gui: MultiWindowTextGUI) {
+        val product = chooseProduct(gui) ?: return
+
+        val newNameRaw = askText(gui, "Редактирование", "Новое название (пусто = без изменений)", "") ?: return
+        val newName = if (newNameRaw.isBlank()) product.name else newNameRaw.trim()
+
+        if (!newName.equals(product.name, ignoreCase = true) && findProductByName(newName) != null) {
+            info(gui, "Ошибка", "Продукт с таким названием уже существует")
             return
         }
 
-        println("Редактирование ${product.name}. Enter оставит текущее значение.")
-        val newName = readOptional("Новое название (${product.name}): ").ifBlank { product.name }
-        val calories = readOptionalDouble("Калории (${product.calories.f1()}): ", 0.0, 1500.0) ?: product.calories
-        val protein = readOptionalDouble("Белки (${product.protein.f1()}): ", 0.0, 100.0) ?: product.protein
-        val fat = readOptionalDouble("Жиры (${product.fat.f1()}): ", 0.0, 100.0) ?: product.fat
-        val carbs = readOptionalDouble("Углеводы (${product.carbs.f1()}): ", 0.0, 100.0) ?: product.carbs
-
-        val duplicate = state.products.firstOrNull { it !== product && it.name.equals(newName, ignoreCase = true) }
-        if (duplicate != null) {
-            println("Нельзя переименовать: продукт с таким названием уже есть.")
-            return
-        }
+        val calories = askOptionalDouble(gui, "Редактирование", "Калории (${product.calories.f1()})", 0.0, 1500.0) ?: product.calories
+        val protein = askOptionalDouble(gui, "Редактирование", "Белки (${product.protein.f1()})", 0.0, 100.0) ?: product.protein
+        val fat = askOptionalDouble(gui, "Редактирование", "Жиры (${product.fat.f1()})", 0.0, 100.0) ?: product.fat
+        val carbs = askOptionalDouble(gui, "Редактирование", "Углеводы (${product.carbs.f1()})", 0.0, 100.0) ?: product.carbs
 
         val oldName = product.name
         product.name = newName
@@ -210,168 +227,305 @@ class FoodDiaryApp {
             }
         }
 
-        println("Продукт обновлён.")
+        info(gui, "Готово", "Продукт обновлён")
     }
 
-    private fun deleteProduct() {
-        val name = readNonBlank("Введите название продукта для удаления: ")
-        val product = findProductByName(name)
-        if (product == null) {
-            println("Продукт не найден.")
-            return
-        }
+    private fun deleteProduct(gui: MultiWindowTextGUI) {
+        val product = chooseProduct(gui) ?: return
 
         val inUse = state.records.values.any { daily ->
             daily.meals.any { meal -> meal.items.any { it.productName.equals(product.name, ignoreCase = true) } }
         }
+
         if (inUse) {
-            println("Удаление запрещено: продукт используется в дневнике.")
+            info(gui, "Удаление", "Удаление запрещено: продукт используется в записях")
             return
         }
 
+        if (!askYesNo(gui, "Удаление", "Удалить продукт '${product.name}'?")) return
         state.products.remove(product)
-        println("Продукт удалён.")
+        info(gui, "Готово", "Продукт удалён")
     }
 
-    private fun setupProfile() {
-        println("Настройка профиля пользователя")
-        val age = readInt("Возраст (лет): ", 10, 120)
-        val gender = readGender()
-        val weight = readDouble("Вес (кг): ", 20.0, 400.0)
-        val height = readDouble("Рост (см): ", 100.0, 260.0)
-        val activity = readActivityLevel()
+    private fun setupProfile(gui: MultiWindowTextGUI) {
+        val age = askInt(gui, "Профиль", "Возраст (лет)", 10, 120) ?: return
+        val gender = chooseGender(gui) ?: return
+        val weight = askDouble(gui, "Профиль", "Вес (кг)", 20.0, 400.0) ?: return
+        val height = askDouble(gui, "Профиль", "Рост (см)", 100.0, 260.0) ?: return
+        val activity = chooseActivity(gui) ?: return
 
-        val profile = UserProfile(
-            age = age,
-            gender = gender,
-            weight = weight,
-            height = height,
-            activityLevel = activity
-        )
+        val profile = UserProfile(age, gender, weight, height, activity)
         state.profile = profile
 
         val targets = NutritionCalculator.targets(profile)
-        println("Профиль сохранён.")
-        println("Норма калорий: ${targets.calories.f1()} ккал/сутки")
-        println(
-            "Нормы БЖУ: Б ${targets.protein.min.f1()}-${targets.protein.max.f1()} г, " +
-                "Ж ${targets.fat.min.f1()}-${targets.fat.max.f1()} г, " +
-                "У ${targets.carbs.min.f1()}-${targets.carbs.max.f1()} г"
+        info(
+            gui,
+            "Профиль сохранён",
+            "Норма калорий: ${targets.calories.f1()} ккал/сутки\n" +
+                "Б: ${targets.protein.min.f1()}-${targets.protein.max.f1()} г\n" +
+                "Ж: ${targets.fat.min.f1()}-${targets.fat.max.f1()} г\n" +
+                "У: ${targets.carbs.min.f1()}-${targets.carbs.max.f1()} г"
         )
     }
 
-    private fun printWeeklyHistoryAndStats() {
-        val referenceDate = readDate("Введите дату недели (дд.мм.гггг) или Enter для текущей недели: ", allowEmpty = true)
-            ?: LocalDate.now()
-        val weekStart = referenceDate.with(DayOfWeek.MONDAY)
+    private fun showWeeklyHistory(gui: MultiWindowTextGUI) {
+        val reference = askDate(gui, "Неделя", "Дата недели (дд.мм.гггг), пусто = текущая", allowEmpty = true) ?: LocalDate.now()
+        val weekStart = reference.with(DayOfWeek.MONDAY)
         val weekDates = (0..6).map { weekStart.plusDays(it.toLong()) }
         val records = weekDates.mapNotNull { state.records[it] }.sortedBy { it.date }
 
-        println()
-        println("История за неделю ${weekStart.format(DATE_FORMAT)} - ${weekStart.plusDays(6).format(DATE_FORMAT)}")
-
         if (records.isEmpty()) {
-            println("Записей за эту неделю нет.")
+            info(gui, "Неделя", "Записей за период ${weekStart.format(DATE_FORMAT)} - ${weekStart.plusDays(6).format(DATE_FORMAT)} нет")
             return
         }
 
-        val pages = records.chunked(PAGE_SIZE)
-        pages.forEachIndexed { index, page ->
-            println("Страница ${index + 1}/${pages.size}")
-            page.forEach { daily ->
-                val stats = NutritionCalculator.dailyStats(daily, state.products)
-                println(
-                    "- ${daily.date.format(DATE_FORMAT)}: ${stats.totalCalories.f1()} ккал, " +
-                        "Б:${stats.totalProtein.f1()} Ж:${stats.totalFat.f1()} У:${stats.totalCarbs.f1()}"
-                )
+        records.chunked(PAGE_SIZE).forEachIndexed { index, page ->
+            val pageText = buildString {
+                appendLine("Период: ${weekStart.format(DATE_FORMAT)} - ${weekStart.plusDays(6).format(DATE_FORMAT)}")
+                appendLine("Страница ${index + 1}/${records.chunked(PAGE_SIZE).size}")
+                appendLine()
+                page.forEach { daily ->
+                    val stats = NutritionCalculator.dailyStats(daily, state.products)
+                    appendLine(
+                        "${daily.date.format(DATE_FORMAT)}: ${stats.totalCalories.f1()} ккал, " +
+                            "Б:${stats.totalProtein.f1()} Ж:${stats.totalFat.f1()} У:${stats.totalCarbs.f1()}"
+                    )
+                }
             }
-            if (index < pages.lastIndex) {
-                readOptional("Нажмите Enter для следующей страницы...")
+            info(gui, "История недели", pageText)
+        }
+
+        val weekly = NutritionCalculator.weeklyStats(records, state.products)
+        val statText = buildString {
+            appendLine("Средняя калорийность: ${weekly.average.totalCalories.f1()} ккал")
+            appendLine(
+                "Средние БЖУ: Б ${weekly.average.totalProtein.f1()} г, " +
+                    "Ж ${weekly.average.totalFat.f1()} г, У ${weekly.average.totalCarbs.f1()} г"
+            )
+            appendLine("Динамика: ${weekly.trend}")
+
+            state.profile?.let { profile ->
+                val targets = NutritionCalculator.targets(profile)
+                val status = statusBySingleTarget(weekly.average.totalCalories, targets.calories, 0.10, 0.20)
+                appendLine("Сравнение с нормой калорий: ${status.icon} ${status.text}")
             }
         }
 
-        val weeklyStats = NutritionCalculator.weeklyStats(records, state.products)
-        println()
-        println("Статистика недели:")
-        println("Средняя калорийность: ${weeklyStats.average.totalCalories.f1()} ккал")
-        println(
-            "Средние БЖУ: Б ${weeklyStats.average.totalProtein.f1()} г, " +
-                "Ж ${weeklyStats.average.totalFat.f1()} г, У ${weeklyStats.average.totalCarbs.f1()} г"
-        )
-        println("Динамика калорийности: ${weeklyStats.trend}")
-
-        state.profile?.let { profile ->
-            val targets = NutritionCalculator.targets(profile)
-            val calorieStatus = statusBySingleTarget(weeklyStats.average.totalCalories, targets.calories, 0.10, 0.20)
-            println("Сравнение с нормой калорий (среднее): ${paint(calorieStatus.color, calorieStatus.text)}")
-        }
+        info(gui, "Статистика недели", statText)
     }
 
-    private fun printTotalsWithNorms(total: NutritionStats) {
-        println("Итого за день:")
-        println("Калории: ${total.totalCalories.f1()} ккал")
-        println("Белки: ${total.totalProtein.f1()} г")
-        println("Жиры: ${total.totalFat.f1()} г")
-        println("Углеводы: ${total.totalCarbs.f1()} г")
+    private fun buildTotalsBlock(total: NutritionStats): String {
+        return buildString {
+            appendLine("Итого за день:")
+            appendLine("Калории: ${total.totalCalories.f1()} ккал")
+            appendLine("Белки: ${total.totalProtein.f1()} г")
+            appendLine("Жиры: ${total.totalFat.f1()} г")
+            appendLine("Углеводы: ${total.totalCarbs.f1()} г")
 
-        val profile = state.profile
-        if (profile == null) {
-            println("Профиль не настроен. Нормы и рекомендации недоступны.")
-            return
-        }
+            val profile = state.profile
+            if (profile == null) {
+                appendLine("Профиль не настроен. Нормы и рекомендации недоступны.")
+                return@buildString
+            }
 
-        val targets = NutritionCalculator.targets(profile)
-        println("Норма калорий: ${targets.calories.f1()} ккал")
-        println("Норма белков: ${targets.protein.min.f1()}-${targets.protein.max.f1()} г")
-        println("Норма жиров: ${targets.fat.min.f1()}-${targets.fat.max.f1()} г")
-        println("Норма углеводов: ${targets.carbs.min.f1()}-${targets.carbs.max.f1()} г")
+            val targets = NutritionCalculator.targets(profile)
+            appendLine()
+            appendLine("Норма калорий: ${targets.calories.f1()} ккал")
+            appendLine("Норма белков: ${targets.protein.min.f1()}-${targets.protein.max.f1()} г")
+            appendLine("Норма жиров: ${targets.fat.min.f1()}-${targets.fat.max.f1()} г")
+            appendLine("Норма углеводов: ${targets.carbs.min.f1()}-${targets.carbs.max.f1()} г")
 
-        val caloriesStatus = statusBySingleTarget(total.totalCalories, targets.calories, 0.10, 0.20)
-        val proteinStatus = statusByRange(total.totalProtein, targets.protein)
-        val fatStatus = statusByRange(total.totalFat, targets.fat)
-        val carbsStatus = statusByRange(total.totalCarbs, targets.carbs)
+            val cal = statusBySingleTarget(total.totalCalories, targets.calories, 0.10, 0.20)
+            val p = statusByRange(total.totalProtein, targets.protein)
+            val f = statusByRange(total.totalFat, targets.fat)
+            val c = statusByRange(total.totalCarbs, targets.carbs)
 
-        println(
-            "Статус: " +
-                "Калории ${paint(caloriesStatus.color, caloriesStatus.text)} | " +
-                "Белки ${paint(proteinStatus.color, proteinStatus.text)} | " +
-                "Жиры ${paint(fatStatus.color, fatStatus.text)} | " +
-                "Углеводы ${paint(carbsStatus.color, carbsStatus.text)}"
-        )
+            appendLine()
+            appendLine("Статус:")
+            appendLine("Калории: ${cal.icon} ${cal.text}")
+            appendLine("Белки: ${p.icon} ${p.text}")
+            appendLine("Жиры: ${f.icon} ${f.text}")
+            appendLine("Углеводы: ${c.icon} ${c.text}")
 
-        val recommendations = NutritionCalculator.recommendations(total, targets)
-        if (recommendations.isNotEmpty()) {
-            println("Рекомендации:")
-            recommendations.forEach { println("- $it") }
+            val recs = NutritionCalculator.recommendations(total, targets)
+            if (recs.isNotEmpty()) {
+                appendLine()
+                appendLine("Рекомендации:")
+                recs.forEach { appendLine("- $it") }
+            }
         }
     }
 
     private fun statusBySingleTarget(value: Double, target: Double, warnRatio: Double, criticalRatio: Double): MetricStatus {
         val diff = if (target == 0.0) 0.0 else (value - target) / target
         return when {
-            abs(diff) <= warnRatio -> MetricStatus("в норме", AnsiColor.GREEN)
-            abs(diff) <= criticalRatio -> MetricStatus("умеренное отклонение", AnsiColor.YELLOW)
-            else -> MetricStatus("критическое отклонение", AnsiColor.RED)
+            abs(diff) <= warnRatio -> MetricStatus("в норме", "[OK]")
+            abs(diff) <= criticalRatio -> MetricStatus("умеренное отклонение", "[WARN]")
+            else -> MetricStatus("критическое отклонение", "[CRIT]")
         }
     }
 
     private fun statusByRange(value: Double, range: TargetRange): MetricStatus {
-        if (value in range.min..range.max) return MetricStatus("в норме", AnsiColor.GREEN)
+        if (value in range.min..range.max) return MetricStatus("в норме", "[OK]")
 
         val nearLower = value < range.min && value >= range.min * 0.8
         val nearUpper = value > range.max && value <= range.max * 1.2
         return if (nearLower || nearUpper) {
-            MetricStatus("умеренное отклонение", AnsiColor.YELLOW)
+            MetricStatus("умеренное отклонение", "[WARN]")
         } else {
-            MetricStatus("критическое отклонение", AnsiColor.RED)
+            MetricStatus("критическое отклонение", "[CRIT]")
         }
     }
 
+    private fun chooseMealType(gui: MultiWindowTextGUI): MealType? {
+        return chooseFromList(gui, "Тип приёма пищи", MealType.entries.map { it.title to it })
+    }
+
+    private fun chooseGender(gui: MultiWindowTextGUI): Gender? {
+        return chooseFromList(gui, "Пол", Gender.entries.map { it.title to it })
+    }
+
+    private fun chooseActivity(gui: MultiWindowTextGUI): ActivityLevel? {
+        return chooseFromList(gui, "Активность", ActivityLevel.entries.map { "${it.title} (${it.coefficient})" to it })
+    }
+
+    private fun chooseProduct(gui: MultiWindowTextGUI): Product? {
+        if (state.products.isEmpty()) {
+            info(gui, "Продукты", "Справочник пуст")
+            return null
+        }
+        return chooseFromList(gui, "Выберите продукт", state.products.sortedBy { it.name }.map { it.name to it })
+    }
+
+    private fun <T> chooseFromList(gui: MultiWindowTextGUI, title: String, options: List<Pair<String, T>>): T? {
+        if (options.isEmpty()) return null
+
+        val window = BasicWindow(title)
+        window.setHints(listOf(Window.Hint.CENTERED))
+
+        val panel = Panel(GridLayout(1))
+        val combo = ComboBox<String>()
+        options.forEach { combo.addItem(it.first) }
+        panel.addComponent(combo)
+
+        var selected: T? = null
+        val buttons = Panel(LinearLayout(Direction.HORIZONTAL))
+        buttons.addComponent(Button("OK") {
+            selected = options[combo.selectedIndex].second
+            window.close()
+        })
+        buttons.addComponent(Button("Отмена") { window.close() })
+
+        panel.addComponent(EmptySpace(TerminalSize(1, 1)))
+        panel.addComponent(buttons)
+        window.component = panel
+
+        gui.addWindowAndWait(window)
+        return selected
+    }
+
+    private fun askText(gui: MultiWindowTextGUI, title: String, description: String, initial: String = ""): String? {
+        return TextInputDialog.showDialog(gui, title, description, initial)
+    }
+
+    private fun askRequiredText(gui: MultiWindowTextGUI, title: String, description: String): String? {
+        while (true) {
+            val value = askText(gui, title, description) ?: return null
+            if (value.trim().isNotEmpty()) return value.trim()
+            info(gui, "Ошибка", "Значение не может быть пустым")
+        }
+    }
+
+    private fun askInt(gui: MultiWindowTextGUI, title: String, description: String, min: Int, max: Int): Int? {
+        while (true) {
+            val raw = askText(gui, title, "$description ($min..$max)") ?: return null
+            val parsed = raw.trim().toIntOrNull()
+            if (parsed != null && parsed in min..max) return parsed
+            info(gui, "Ошибка", "Введите целое число от $min до $max")
+        }
+    }
+
+    private fun askDouble(gui: MultiWindowTextGUI, title: String, description: String, min: Double, max: Double): Double? {
+        while (true) {
+            val value = askOptionalDouble(gui, title, description, min, max, allowBlank = false)
+            if (value != null) return value
+            info(gui, "Ошибка", "Введите число от ${min.f1()} до ${max.f1()}")
+        }
+    }
+
+    private fun askOptionalDouble(gui: MultiWindowTextGUI, title: String, description: String, min: Double, max: Double): Double? {
+        return askOptionalDouble(gui, title, "$description (пусто = без изменений)", min, max, allowBlank = true)
+    }
+
+    private fun askOptionalDouble(
+        gui: MultiWindowTextGUI,
+        title: String,
+        description: String,
+        min: Double,
+        max: Double,
+        allowBlank: Boolean
+    ): Double? {
+        while (true) {
+            val raw = askText(gui, title, description) ?: return null
+            val normalized = raw.trim().replace(',', '.')
+            if (normalized.isEmpty() && allowBlank) return null
+
+            val parsed = normalized.toDoubleOrNull()
+            if (parsed != null && parsed in min..max) return parsed
+            if (!allowBlank) return null
+            info(gui, "Ошибка", "Введите число от ${min.f1()} до ${max.f1()} или оставьте поле пустым")
+        }
+    }
+
+    private fun askDate(gui: MultiWindowTextGUI, title: String, description: String, allowEmpty: Boolean): LocalDate? {
+        while (true) {
+            val raw = askText(gui, title, description) ?: return null
+            val trimmed = raw.trim()
+            if (allowEmpty && trimmed.isEmpty()) return null
+            try {
+                return LocalDate.parse(trimmed, DATE_FORMAT)
+            } catch (_: DateTimeParseException) {
+                info(gui, "Ошибка", "Некорректная дата. Формат: дд.мм.гггг")
+            }
+        }
+    }
+
+    private fun askYesNo(gui: MultiWindowTextGUI, title: String, question: String): Boolean {
+        val window = BasicWindow(title)
+        window.setHints(listOf(Window.Hint.CENTERED))
+
+        val panel = Panel(LinearLayout(Direction.VERTICAL))
+        panel.addComponent(Label(question))
+        panel.addComponent(EmptySpace(TerminalSize(1, 1)))
+
+        var answer = false
+        val buttons = Panel(LinearLayout(Direction.HORIZONTAL))
+        buttons.addComponent(Button("Да") {
+            answer = true
+            window.close()
+        })
+        buttons.addComponent(Button("Нет") {
+            answer = false
+            window.close()
+        })
+
+        panel.addComponent(buttons)
+        window.component = panel
+        gui.addWindowAndWait(window)
+
+        return answer
+    }
+
+    private fun info(gui: MultiWindowTextGUI, title: String, text: String) {
+        MessageDialog.showMessageDialog(gui, title, text)
+    }
+
+    private fun findProductByName(name: String): Product? =
+        state.products.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
+
     private fun loadState(): AppState {
         val file = File(STORAGE_FILE)
-        if (!file.exists()) {
-            return AppState(products = defaultProducts().toMutableList())
-        }
+        if (!file.exists()) return AppState(products = defaultProducts().toMutableList())
 
         return try {
             val loaded: AppState = mapper.readValue(file)
@@ -384,121 +538,9 @@ class FoodDiaryApp {
     }
 
     private fun saveState() {
-        val file = File(STORAGE_FILE)
-        mapper.writeValue(file, state)
+        mapper.writeValue(File(STORAGE_FILE), state)
     }
-
-    private fun findProductByName(name: String): Product? =
-        state.products.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
-
-    private fun readMealType(): MealType {
-        println("Выберите тип приёма пищи:")
-        MealType.entries.forEach { println("${it.order}. ${it.title}") }
-        val number = readInt("Ваш выбор: ", 1, MealType.entries.size)
-        return MealType.entries.first { it.order == number }
-    }
-
-    private fun readGender(): Gender {
-        println("Пол:")
-        Gender.entries.forEachIndexed { index, value -> println("${index + 1}. ${value.title}") }
-        val number = readInt("Ваш выбор: ", 1, Gender.entries.size)
-        return Gender.entries[number - 1]
-    }
-
-    private fun readActivityLevel(): ActivityLevel {
-        println("Уровень активности:")
-        ActivityLevel.entries.forEachIndexed { index, value ->
-            println("${index + 1}. ${value.title} (коэфф. ${value.coefficient})")
-        }
-        val number = readInt("Ваш выбор: ", 1, ActivityLevel.entries.size)
-        return ActivityLevel.entries[number - 1]
-    }
-
-    private fun readProductNameOrList(): String {
-        println("Введите название продукта (или ? для списка):")
-        while (true) {
-            val value = readNonBlank("-> ")
-            if (value == "?") {
-                printProducts()
-                continue
-            }
-            return value
-        }
-    }
-
-    private fun readChoice(prompt: String, options: List<String>): String {
-        while (true) {
-            print(prompt)
-            val value = readRequiredLine().trim().lowercase()
-            if (value in options) return value
-            println("Введите один из вариантов: ${options.joinToString("/")}")
-        }
-    }
-
-    private fun readDate(prompt: String, allowEmpty: Boolean): LocalDate? {
-        while (true) {
-            print(prompt)
-            val value = readRequiredLine().trim()
-            if (allowEmpty && value.isEmpty()) return null
-            try {
-                return LocalDate.parse(value, DATE_FORMAT)
-            } catch (_: DateTimeParseException) {
-                println("Некорректная дата. Формат: дд.мм.гггг")
-            }
-        }
-    }
-
-    private fun readInt(prompt: String, min: Int, max: Int): Int {
-        while (true) {
-            print(prompt)
-            val value = readRequiredLine().trim()
-            val parsed = value.toIntOrNull()
-            if (parsed != null && parsed in min..max) return parsed
-            println("Введите целое число от $min до $max.")
-        }
-    }
-
-    private fun readDouble(prompt: String, min: Double, max: Double): Double {
-        while (true) {
-            val parsed = readOptionalDouble(prompt, min, max)
-            if (parsed != null) return parsed
-            println("Введите число от ${min.f1()} до ${max.f1()}.")
-        }
-    }
-
-    private fun readOptionalDouble(prompt: String, min: Double, max: Double): Double? {
-        while (true) {
-            print(prompt)
-            val value = readRequiredLine().trim().replace(',', '.')
-            if (value.isEmpty()) return null
-            val parsed = value.toDoubleOrNull()
-            if (parsed != null && parsed in min..max) return parsed
-            println("Введите число от ${min.f1()} до ${max.f1()} или Enter.")
-        }
-    }
-
-    private fun readNonBlank(prompt: String): String {
-        while (true) {
-            print(prompt)
-            val value = readRequiredLine().trim()
-            if (value.isNotBlank()) return value
-            println("Значение не может быть пустым.")
-        }
-    }
-
-    private fun readOptional(prompt: String): String {
-        print(prompt)
-        return readRequiredLine().trim()
-    }
-
-    private fun readRequiredLine(): String {
-        return readlnOrNull() ?: throw EndOfInputException()
-    }
-
-    private fun paint(color: AnsiColor, text: String): String = "${color.code}$text${AnsiColor.RESET.code}"
 }
-
-private class EndOfInputException : RuntimeException()
 
 object NutritionCalculator {
     fun itemStats(product: Product, grams: Int): NutritionStats {
@@ -663,7 +705,7 @@ data class WeeklyStats(
 
 data class MetricStatus(
     val text: String,
-    val color: AnsiColor
+    val icon: String
 )
 
 enum class MealType(val title: String, val order: Int) {
@@ -682,13 +724,6 @@ enum class ActivityLevel(val title: String, val coefficient: Double) {
     НИЗКАЯ("Низкая", 1.2),
     СРЕДНЯЯ("Средняя", 1.55),
     ВЫСОКАЯ("Высокая", 1.9)
-}
-
-enum class AnsiColor(val code: String) {
-    GREEN("\u001B[32m"),
-    YELLOW("\u001B[33m"),
-    RED("\u001B[31m"),
-    RESET("\u001B[0m")
 }
 
 private fun Double.f1(): String = "%.1f".format(this)
