@@ -15,6 +15,7 @@ dependencies {
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.18.2")
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.18.2")
     implementation("com.github.lgooddatepicker:LGoodDatePicker:11.2.1")
+    implementation("com.formdev:flatlaf:3.5")
 }
 
 application {

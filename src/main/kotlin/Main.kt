@@ -2,10 +2,14 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.databind.SerializationFeature
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
+import com.formdev.flatlaf.FlatDarkLaf
+import com.formdev.flatlaf.FlatLightLaf
 import com.github.lgooddatepicker.components.DatePicker
 import com.github.lgooddatepicker.components.DatePickerSettings
 import java.awt.BorderLayout
 import java.awt.Dimension
+import java.awt.FlowLayout
+import java.awt.Font
 import java.awt.GridLayout
 import java.io.File
 import java.time.DayOfWeek
@@ -31,6 +35,7 @@ import javax.swing.JTextField
 import javax.swing.ListSelectionModel
 import javax.swing.SpinnerNumberModel
 import javax.swing.SwingUtilities
+import javax.swing.UIManager
 import javax.swing.WindowConstants
 import javax.swing.table.DefaultTableModel
 import kotlin.math.abs
@@ -85,8 +90,10 @@ class FoodDiaryGuiApp {
     private val weekTable = JTable(weekTableModel)
     private val weekSummaryLabel = JLabel("Среднее за неделю: -")
     private val weekTrendLabel = JLabel("Динамика: -")
+    private val themeCombo = JComboBox(ThemeMode.entries.toTypedArray())
 
     fun show() {
+        applyTheme(state.themeMode)
         frame = JFrame("Пищевой дневник")
         frame.defaultCloseOperation = WindowConstants.DO_NOTHING_ON_CLOSE
         frame.minimumSize = Dimension(1100, 760)
@@ -99,6 +106,7 @@ class FoodDiaryGuiApp {
         tabs.addTab("Профиль", buildProfilePanel())
         tabs.addTab("Неделя", buildWeekPanel())
 
+        frame.add(buildTopBar(), BorderLayout.NORTH)
         frame.add(tabs, BorderLayout.CENTER)
         frame.add(buildBottomBar(), BorderLayout.SOUTH)
 
@@ -111,9 +119,35 @@ class FoodDiaryGuiApp {
 
         loadProfileToForm()
         refreshAllViews()
+        setupVisuals()
 
         frame.setLocationRelativeTo(null)
         frame.isVisible = true
+    }
+
+    private fun buildTopBar(): JPanel {
+        val panel = JPanel(BorderLayout())
+        panel.border = BorderFactory.createEmptyBorder(8, 10, 4, 10)
+
+        val title = JLabel("Пищевой дневник")
+        title.font = title.font.deriveFont(Font.BOLD, 16f)
+        panel.add(title, BorderLayout.WEST)
+
+        val right = JPanel(FlowLayout(FlowLayout.RIGHT, 8, 0))
+        right.add(JLabel("Тема"))
+        themeCombo.selectedItem = state.themeMode
+        themeCombo.addActionListener {
+            val selected = themeCombo.selectedItem as? ThemeMode ?: return@addActionListener
+            if (state.themeMode == selected) return@addActionListener
+            state.themeMode = selected
+            applyTheme(selected)
+            SwingUtilities.updateComponentTreeUI(frame)
+            frame.repaint()
+        }
+        right.add(themeCombo)
+        panel.add(right, BorderLayout.EAST)
+
+        return panel
     }
 
     private fun buildMealsPanel(): JPanel {
@@ -279,7 +313,7 @@ class FoodDiaryGuiApp {
     }
 
     private fun buildBottomBar(): JPanel {
-        val panel = JPanel()
+        val panel = JPanel(FlowLayout(FlowLayout.RIGHT, 10, 8))
         val saveButton = JButton("Сохранить")
         saveButton.addActionListener {
             saveState()
@@ -294,6 +328,15 @@ class FoodDiaryGuiApp {
         panel.add(saveButton)
         panel.add(exitButton)
         return panel
+    }
+
+    private fun setupVisuals() {
+        listOf(mealTable, productTable, weekTable).forEach { table ->
+            table.rowHeight = 26
+            table.fillsViewportHeight = true
+            table.autoCreateRowSorter = true
+        }
+        reportText.font = Font(Font.MONOSPACED, Font.PLAIN, 13)
     }
 
     private fun refreshAllViews() {
@@ -696,6 +739,18 @@ class FoodDiaryGuiApp {
         JOptionPane.showMessageDialog(frame, message, "Ошибка", JOptionPane.ERROR_MESSAGE)
     }
 
+    private fun applyTheme(mode: ThemeMode) {
+        try {
+            when (mode) {
+                ThemeMode.SYSTEM -> UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
+                ThemeMode.LIGHT -> FlatLightLaf.setup()
+                ThemeMode.DARK -> FlatDarkLaf.setup()
+            }
+        } catch (_: Exception) {
+            UIManager.getCrossPlatformLookAndFeelClassName().let { UIManager.setLookAndFeel(it) }
+        }
+    }
+
     private fun nonEditableModel(vararg headers: String): DefaultTableModel {
         return object : DefaultTableModel(headers, 0) {
             override fun isCellEditable(row: Int, column: Int): Boolean = false
@@ -828,7 +883,8 @@ object NutritionCalculator {
 data class AppState(
     val products: MutableList<Product> = mutableListOf(),
     val records: MutableMap<LocalDate, DailyRecord> = mutableMapOf(),
-    var profile: UserProfile? = null
+    var profile: UserProfile? = null,
+    var themeMode: ThemeMode = ThemeMode.SYSTEM
 )
 
 data class Product(
@@ -924,6 +980,14 @@ enum class ActivityLevel(val title: String, val coefficient: Double) {
     ВЫСОКАЯ("Высокая", 1.9);
 
     override fun toString(): String = "$title (${coefficient})"
+}
+
+enum class ThemeMode(private val title: String) {
+    SYSTEM("Системная"),
+    LIGHT("Светлая"),
+    DARK("Тёмная");
+
+    override fun toString(): String = title
 }
 
 private fun Double.f1(): String = "%.1f".format(this)
