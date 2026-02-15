@@ -330,6 +330,40 @@
     "fat" : 50.0,
     "carbs" : 20.0
   } ],
-  "records" : { },
-  "profile" : null
+  "records" : {
+    "2026-02-14" : {
+      "date" : [ 2026, 2, 14 ],
+      "meals" : [ {
+        "type" : "ЗАВТРАК",
+        "items" : [ {
+          "productName" : "Булгур",
+          "quantity" : 300
+        } ]
+      }, {
+        "type" : "ОБЕД",
+        "items" : [ {
+          "productName" : "Брокколи",
+          "quantity" : 300
+        }, {
+          "productName" : "Миндаль",
+          "quantity" : 25
+        } ]
+      }, {
+        "type" : "ПЕРЕКУС",
+        "items" : [ {
+          "productName" : "Гречка",
+          "quantity" : 200
+        } ]
+      } ]
+    }
+  },
+  "profile" : {
+    "birthDate" : [ 2003, 4, 11 ],
+    "age" : null,
+    "gender" : "МУЖСКОЙ",
+    "weight" : 98.0,
+    "height" : 195.0,
+    "activityLevel" : "СРЕДНЯЯ"
+  },
+  "themeMode" : "LIGHT"
 }
