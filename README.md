@@ -1,96 +1,59 @@
-# Java Scanner Basics Workbook
+# Graphical Rock-Paper-Scissors Game
 
-Новый активный продукт репозитория — учебный набор из **7 отдельных Java-консольных упражнений** по `java.util.Scanner`.
+Single-window Java Swing desktop game with:
 
-Старое приложение пищевого дневника удалено из пользовательского контура.
+- main menu, setup, match, statistics, and settings screens;
+- PvC and local hot-seat PvP modes;
+- fixed round counts: `1 / 3 / 5 / 7 / 9`;
+- per-round gesture reveal, running score, and final summary;
+- persistent local statistics and settings with safe fallback on file problems;
+- light/dark theming, emoji/text gesture styles, notifications, and optional reveal animation.
 
-## Требования
+## Requirements
 
 - Java 21+
-- Gradle Wrapper из репозитория
+- Gradle wrapper from this repository
+- graphical desktop environment for `run` / `runGame`
 
-## Быстрый старт
-
-Собрать и прогнать тесты:
+## Build and test
 
 ```bash
+./gradlew test
 ./gradlew clean build
 ```
 
-## Запуск упражнений
-
-Каждое упражнение запускается отдельно. Общий launcher не требуется.
-
-### Упражнение 1 — приветствие по имени
+## Run the game
 
 ```bash
-./gradlew runExercise1Greeting
+./gradlew runGame
 ```
 
-### Упражнение 2 — сумма двух целых чисел
+Or with the standard application task:
 
 ```bash
-./gradlew runExercise2Sum
+./gradlew run
 ```
 
-### Упражнение 3 — подсчёт символов в строке
+If launched in a headless environment, the app fails fast with a clear error because the primary UX is graphical.
 
-```bash
-./gradlew runExercise3CharCount
+## Persistence
+
+The app stores local files under:
+
+```text
+~/.graphical-rps-game/
 ```
 
-### Упражнение 4 — смешанный ввод типов
+Files:
 
-```bash
-./gradlew runExercise4MixedTypes
-```
+- `settings.properties`
+- `statistics.properties`
 
-### Упражнение 5 — проверка чётности
+If a file is missing, unreadable, or corrupted, the app stays usable and falls back to safe defaults for the current session.
 
-```bash
-./gradlew runExercise5EvenOdd
-```
+## Project layout
 
-### Упражнение 6 — максимум в списке
-
-```bash
-./gradlew runExercise6MaxOfList
-```
-
-### Упражнение 7 — проверка пароля
-
-```bash
-./gradlew runExercise7PasswordCheck
-```
-
-## Что входит в workbook
-
-1. Приветствие пользователя по полному имени.
-2. Сложение двух целых чисел.
-3. Подсчёт количества символов в строке, включая пробелы.
-4. Чтение строки, целого числа и десятичного числа.
-5. Определение чётного или нечётного числа.
-6. Поиск максимума среди `N` целых чисел.
-7. Сравнение введённого пароля с `Java123`.
-
-## Правила поведения
-
-- Во всех упражнениях ввод идёт через `java.util.Scanner`.
-- Каждый `Scanner` закрывается перед завершением программы.
-- Для неверного числового ввода выводится короткое понятное сообщение без raw stack trace.
-- Для десятичного числа используется точка: например, `1.82`.
-
-## Структура проекта
-
-- `src/main/java/workbook/` — 7 Java entry point'ов и общая минимальная логика.
-- `src/test/java/workbook/ExerciseConsoleAppsTest.java` — минимальные автоматические проверки консольного поведения.
-- `artifacts/screenshots/` — стабильная папка для 7 скриншотов запусков.
-- `artifacts/report/` — стабильная папка для итогового `.docx`.
-- `docs/report.md` — markdown-основа для итогового отчёта.
-
-## Артефакты
-
-- Скриншоты: `artifacts/screenshots/`
-- Итоговый отчёт: `artifacts/report/java-scanner-basics-workbook.docx`
-
-Ожидаемые имена скриншотов перечислены в `artifacts/screenshots/README.md`.
+- `src/main/java/com/badwolf/rps/` — application, UI, game logic, and persistence
+- `src/test/java/com/badwolf/rps/` — unit tests for rules, controller flow, persistence fallback, and startup safety
+- `docs/spec/features/rps-graphical-game.md` — approved product spec
+- `docs/spec/traceability/traceability.md` — spec → tests → code mapping

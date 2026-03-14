@@ -1,2 +1,4 @@
 id	state	title	owner	scope	spec_path	created_at	updated_at	deps	tags
 T-0001	done	Replace project with 7 Java Scanner exercises + screenshots + DOCX	orchestrator	default	docs/spec/features/java-scanner-basics-workbook.md	2026-03-14T00:00:00Z	2026-03-14T12:09:00Z		java,scanner,docx,screenshots,edu
+T-0002	done	Replace project with graphical Rock Paper Scissors game	orchestrator	default	docs/spec/features/rps-graphical-game.md	2026-03-14T12:20:00Z	2026-03-14T12:55:00Z		java,gui,game,rps,stats
+T-0003	done	Prepare professor report with RPS screenshots	orchestrator	default	docs/spec/features/rps-graphical-game.md	2026-03-14T13:20:00Z	2026-03-14T13:40:00Z	T-0002	java,gui,report,screenshots,docx,edu

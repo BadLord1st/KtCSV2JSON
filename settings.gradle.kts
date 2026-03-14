@@ -1,1 +1,1 @@
-rootProject.name = "java-scanner-basics-workbook"
+rootProject.name = "graphical-rps-game"

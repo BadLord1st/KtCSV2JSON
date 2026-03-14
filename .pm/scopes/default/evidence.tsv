@@ -12,3 +12,26 @@ T-0001	2026-03-14T12:09:00Z	artifact	artifacts/screenshots/06-max-of-list.png	Ex
 T-0001	2026-03-14T12:09:00Z	artifact	artifacts/screenshots/07-password-check.png	Exercise 7 screenshot delivered
 T-0001	2026-03-14T12:09:00Z	artifact	artifacts/report/java-scanner-basics-workbook.docx	DOCX report with embedded screenshots delivered
 T-0001	2026-03-14T12:09:00Z	knowledge	docs/agent/error-kb.md	Recorded PROC-001 prevention entry for missed artifact AC
+T-0002	2026-03-14T12:35:00Z	spec	docs/spec/features/rps-graphical-game.md	Approved spec for graphical Swing RPS game
+T-0002	2026-03-14T12:35:00Z	traceability	docs/spec/traceability/traceability.md	Trace links from spec to tests and code for T-0002
+T-0002	2026-03-14T12:35:00Z	verification	./gradlew test	All 11 automated tests passed
+T-0002	2026-03-14T12:35:00Z	verification	./gradlew clean build	Build successful for graphical RPS game
+T-0002	2026-03-14T12:35:00Z	report	build/reports/tests/test/index.html	QA test report for T-0002
+T-0002	2026-03-14T12:35:00Z	code	README.md	Root documentation updated to graphical RPS identity
+T-0002	2026-03-14T12:35:00Z	code	src/main/java/com/badwolf/rps/RpsApplication.java	Primary Swing app entrypoint delivered
+T-0002	2026-03-14T12:55:00Z	verification	./gradlew test	Contrast/readability regression suite passed with 14 tests
+T-0002	2026-03-14T12:55:00Z	verification	./gradlew clean build	Build successful after contrast/readability fix
+T-0002	2026-03-14T12:55:00Z	code	src/main/java/com/badwolf/rps/ui/UiTheme.java	Explicit contrast-safe styling layer added
+T-0002	2026-03-14T12:55:00Z	test	src/test/java/com/badwolf/rps/ui/UiThemeTest.java	Regression tests for Light/Dark readability and control contrast
+T-0003	2026-03-14T13:30:00Z	artifact	docs/reports/assets/t-0003-rps-professor-2026-03-14/01-main-menu.png	Professor report screenshot: main menu
+T-0003	2026-03-14T13:30:00Z	artifact	docs/reports/assets/t-0003-rps-professor-2026-03-14/02-match-setup.png	Professor report screenshot: match setup
+T-0003	2026-03-14T13:30:00Z	artifact	docs/reports/assets/t-0003-rps-professor-2026-03-14/03-match-start.png	Professor report screenshot: match start
+T-0003	2026-03-14T13:30:00Z	artifact	docs/reports/assets/t-0003-rps-professor-2026-03-14/04-round-result.png	Professor report screenshot: round result
+T-0003	2026-03-14T13:30:00Z	artifact	docs/reports/assets/t-0003-rps-professor-2026-03-14/05-final-summary.png	Professor report screenshot: final summary
+T-0003	2026-03-14T13:30:00Z	artifact	docs/reports/assets/t-0003-rps-professor-2026-03-14/06-statistics.png	Professor report screenshot: statistics
+T-0003	2026-03-14T13:30:00Z	artifact	docs/reports/assets/t-0003-rps-professor-2026-03-14/07-settings.png	Professor report screenshot: settings
+T-0003	2026-03-14T13:30:00Z	report	docs/reports/t-0003-rps-professor-report-2026-03-14.md	Professor-facing Markdown report with 7 embedded screenshots and honest limitations
+T-0003	2026-03-14T13:30:00Z	verification	.opencode/handoff/20260314-rps-professor-report/30-qa.md	QA verified all T-0003 acceptance criteria and artifact links
+T-0003	2026-03-14T13:40:00Z	artifact	docs/reports/t-0003-rps-professor-report-2026-03-14.docx	Professor-facing DOCX report generated from Markdown with embedded screenshots
+T-0003	2026-03-14T13:40:00Z	verification	pandoc docs/reports/t-0003-rps-professor-report-2026-03-14.md --resource-path=docs/reports -o docs/reports/t-0003-rps-professor-report-2026-03-14.docx	DOCX generation command completed successfully
+T-0003	2026-03-14T13:40:00Z	verification	.opencode/handoff/20260314-rps-professor-report/30-qa.md	QA verified AC-5 for DOCX existence, validity, extractable text, and embedded images

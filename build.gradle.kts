@@ -1,4 +1,5 @@
 plugins {
+    application
     java
 }
 
@@ -25,22 +26,13 @@ tasks.test {
     useJUnitPlatform()
 }
 
-val exerciseMainClasses = linkedMapOf(
-    "runExercise1Greeting" to "workbook.Exercise1GreetingApp",
-    "runExercise2Sum" to "workbook.Exercise2SumApp",
-    "runExercise3CharCount" to "workbook.Exercise3CharacterCountApp",
-    "runExercise4MixedTypes" to "workbook.Exercise4MixedTypesApp",
-    "runExercise5EvenOdd" to "workbook.Exercise5EvenOddApp",
-    "runExercise6MaxOfList" to "workbook.Exercise6MaxOfListApp",
-    "runExercise7PasswordCheck" to "workbook.Exercise7PasswordCheckApp"
-)
+application {
+    mainClass = "com.badwolf.rps.RpsApplication"
+}
 
-exerciseMainClasses.forEach { (taskName, mainClassName) ->
-    tasks.register<JavaExec>(taskName) {
-        group = "application"
-        description = "Runs ${mainClassName.substringAfterLast('.')}"
-        classpath = sourceSets.main.get().runtimeClasspath
-        mainClass.set(mainClassName)
-        standardInput = System.`in`
-    }
+tasks.register<JavaExec>("runGame") {
+    group = "application"
+    description = "Runs the graphical Rock-Paper-Scissors game"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.badwolf.rps.RpsApplication")
 }
