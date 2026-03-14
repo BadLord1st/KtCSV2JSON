@@ -1,1 +1,14 @@
 ticket_id	date	kind	ref	note
+T-0001	2026-03-14T12:09:00Z	spec	docs/spec/features/java-scanner-basics-workbook.md	Approved workbook spec for 7 Scanner exercises
+T-0001	2026-03-14T12:09:00Z	traceability	docs/spec/traceability/traceability.md	Trace links from spec to tests, code, screenshots, and DOCX
+T-0001	2026-03-14T12:09:00Z	verification	build/test-results/test/TEST-workbook.ExerciseConsoleAppsTest.xml	All 16 automated tests passed
+T-0001	2026-03-14T12:09:00Z	verification	./gradlew clean build	Build successful for Java workbook
+T-0001	2026-03-14T12:09:00Z	artifact	artifacts/screenshots/01-greeting.png	Exercise 1 screenshot delivered
+T-0001	2026-03-14T12:09:00Z	artifact	artifacts/screenshots/02-sum.png	Exercise 2 screenshot delivered
+T-0001	2026-03-14T12:09:00Z	artifact	artifacts/screenshots/03-char-count.png	Exercise 3 screenshot delivered
+T-0001	2026-03-14T12:09:00Z	artifact	artifacts/screenshots/04-mixed-types.png	Exercise 4 screenshot delivered
+T-0001	2026-03-14T12:09:00Z	artifact	artifacts/screenshots/05-even-odd.png	Exercise 5 screenshot delivered
+T-0001	2026-03-14T12:09:00Z	artifact	artifacts/screenshots/06-max-of-list.png	Exercise 6 screenshot delivered
+T-0001	2026-03-14T12:09:00Z	artifact	artifacts/screenshots/07-password-check.png	Exercise 7 screenshot delivered
+T-0001	2026-03-14T12:09:00Z	artifact	artifacts/report/java-scanner-basics-workbook.docx	DOCX report with embedded screenshots delivered
+T-0001	2026-03-14T12:09:00Z	knowledge	docs/agent/error-kb.md	Recorded PROC-001 prevention entry for missed artifact AC

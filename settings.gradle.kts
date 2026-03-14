@@ -1,1 +1,1 @@
-rootProject.name = "csv-json-converter"
+rootProject.name = "java-scanner-basics-workbook"

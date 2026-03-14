@@ -1,6 +1,5 @@
 plugins {
-    kotlin("jvm") version "1.9.25"
-    application
+    java
 }
 
 group = "com.badwolf"
@@ -10,18 +9,38 @@ repositories {
     mavenCentral()
 }
 
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
 dependencies {
-    implementation("org.apache.commons:commons-csv:1.12.0")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.18.2")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.18.2")
-    implementation("com.github.lgooddatepicker:LGoodDatePicker:11.2.1")
-    implementation("com.formdev:flatlaf:3.5")
+    testImplementation(platform("org.junit:junit-bom:5.12.2"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-application {
-    mainClass.set("MainKt")
+tasks.test {
+    useJUnitPlatform()
 }
 
-tasks.named<JavaExec>("run") {
-    standardInput = System.`in`
+val exerciseMainClasses = linkedMapOf(
+    "runExercise1Greeting" to "workbook.Exercise1GreetingApp",
+    "runExercise2Sum" to "workbook.Exercise2SumApp",
+    "runExercise3CharCount" to "workbook.Exercise3CharacterCountApp",
+    "runExercise4MixedTypes" to "workbook.Exercise4MixedTypesApp",
+    "runExercise5EvenOdd" to "workbook.Exercise5EvenOddApp",
+    "runExercise6MaxOfList" to "workbook.Exercise6MaxOfListApp",
+    "runExercise7PasswordCheck" to "workbook.Exercise7PasswordCheckApp"
+)
+
+exerciseMainClasses.forEach { (taskName, mainClassName) ->
+    tasks.register<JavaExec>(taskName) {
+        group = "application"
+        description = "Runs ${mainClassName.substringAfterLast('.')}"
+        classpath = sourceSets.main.get().runtimeClasspath
+        mainClass.set(mainClassName)
+        standardInput = System.`in`
+    }
 }
