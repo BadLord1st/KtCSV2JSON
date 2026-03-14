@@ -26,10 +26,12 @@ import java.util.Locale
 import javax.swing.BorderFactory
 import javax.swing.BoxLayout
 import javax.swing.DefaultComboBoxModel
+import javax.swing.DefaultListCellRenderer
 import javax.swing.JButton
 import javax.swing.JComboBox
 import javax.swing.JFrame
 import javax.swing.JLabel
+import javax.swing.JList
 import javax.swing.JOptionPane
 import javax.swing.JPanel
 import javax.swing.JScrollPane
@@ -453,7 +455,66 @@ class FoodDiaryGuiApp {
             table.fillsViewportHeight = true
             table.autoCreateRowSorter = true
         }
+        applyComboBoxRenderers()
         reportText.font = Font(Font.MONOSPACED, Font.PLAIN, 13)
+    }
+
+    private fun applyComboBoxRenderers() {
+        val renderer = createReadableComboBoxRenderer()
+        listOf<JComboBox<*>>(
+            mealTypeCombo,
+            mealProductCombo,
+            mealFilterTypeCombo,
+            mealFilterProductCombo,
+            profileGenderCombo,
+            profileActivityCombo,
+            weekMetricCombo,
+            themeCombo
+        ).forEach { comboBox ->
+            comboBox.renderer = renderer
+        }
+    }
+
+    private fun createReadableComboBoxRenderer(): DefaultListCellRenderer {
+        val fallbackBackground = Color.WHITE
+        val fallbackForeground = Color(25, 25, 25)
+        val fallbackSelectionBackground = Color(33, 150, 243)
+        val fallbackSelectionForeground = Color.WHITE
+
+        return object : DefaultListCellRenderer() {
+            override fun getListCellRendererComponent(
+                list: JList<*>?,
+                value: Any?,
+                index: Int,
+                isSelected: Boolean,
+                cellHasFocus: Boolean
+            ) = super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus).also { component ->
+                val baseBackground = list?.background
+                    ?: UIManager.getColor("ComboBox.background")
+                    ?: UIManager.getColor("List.background")
+                    ?: fallbackBackground
+                val baseForeground = list?.foreground
+                    ?: UIManager.getColor("ComboBox.foreground")
+                    ?: UIManager.getColor("List.foreground")
+                    ?: fallbackForeground
+                val selectionBackground = list?.selectionBackground
+                    ?: UIManager.getColor("ComboBox.selectionBackground")
+                    ?: UIManager.getColor("List.selectionBackground")
+                    ?: fallbackSelectionBackground
+                val selectionForeground = list?.selectionForeground
+                    ?: UIManager.getColor("ComboBox.selectionForeground")
+                    ?: UIManager.getColor("List.selectionForeground")
+                    ?: fallbackSelectionForeground
+
+                if (isSelected && index >= 0) {
+                    component.background = selectionBackground
+                    component.foreground = selectionForeground
+                } else {
+                    component.background = baseBackground
+                    component.foreground = baseForeground
+                }
+            }
+        }
     }
 
     private fun refreshAllViews() {

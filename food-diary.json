@@ -331,39 +331,435 @@
     "carbs" : 20.0
   } ],
   "records" : {
-    "2026-02-14" : {
-      "date" : [ 2026, 2, 14 ],
+    "2026-03-08" : {
+      "date" : [ 2026, 3, 8 ],
       "meals" : [ {
         "type" : "ЗАВТРАК",
         "items" : [ {
-          "productName" : "Булгур",
-          "quantity" : 300
+          "productName" : "Овсянка",
+          "quantity" : 70
+        }, {
+          "productName" : "Молоко 2.5%",
+          "quantity" : 200
+        }, {
+          "productName" : "Банан",
+          "quantity" : 120
+        }, {
+          "productName" : "Мёд",
+          "quantity" : 10
         } ]
       }, {
         "type" : "ОБЕД",
         "items" : [ {
+          "productName" : "Гречка",
+          "quantity" : 70
+        }, {
+          "productName" : "Куриная грудка",
+          "quantity" : 180
+        }, {
+          "productName" : "Огурец",
+          "quantity" : 120
+        }, {
+          "productName" : "Помидор",
+          "quantity" : 150
+        }, {
+          "productName" : "Оливковое масло",
+          "quantity" : 10
+        } ]
+      }, {
+        "type" : "ПЕРЕКУС",
+        "items" : [ {
+          "productName" : "Йогурт натуральный",
+          "quantity" : 180
+        }, {
+          "productName" : "Черника",
+          "quantity" : 80
+        } ]
+      }, {
+        "type" : "УЖИН",
+        "items" : [ {
+          "productName" : "Лосось",
+          "quantity" : 170
+        }, {
           "productName" : "Брокколи",
-          "quantity" : 300
+          "quantity" : 200
+        }, {
+          "productName" : "Булгур",
+          "quantity" : 70
+        } ]
+      } ]
+    },
+    "2026-03-09" : {
+      "date" : [ 2026, 3, 9 ],
+      "meals" : [ {
+        "type" : "ЗАВТРАК",
+        "items" : [ {
+          "productName" : "Яйцо куриное",
+          "quantity" : 120
+        }, {
+          "productName" : "Хлеб цельнозерновой",
+          "quantity" : 80
+        }, {
+          "productName" : "Авокадо",
+          "quantity" : 70
+        }, {
+          "productName" : "Помидор",
+          "quantity" : 100
+        } ]
+      }, {
+        "type" : "ОБЕД",
+        "items" : [ {
+          "productName" : "Рис",
+          "quantity" : 75
+        }, {
+          "productName" : "Индейка",
+          "quantity" : 180
+        }, {
+          "productName" : "Брокколи",
+          "quantity" : 180
+        }, {
+          "productName" : "Оливковое масло",
+          "quantity" : 8
+        } ]
+      }, {
+        "type" : "ПЕРЕКУС",
+        "items" : [ {
+          "productName" : "Яблоко",
+          "quantity" : 180
         }, {
           "productName" : "Миндаль",
           "quantity" : 25
         } ]
       }, {
+        "type" : "УЖИН",
+        "items" : [ {
+          "productName" : "Чечевица",
+          "quantity" : 80
+        }, {
+          "productName" : "Треска",
+          "quantity" : 180
+        }, {
+          "productName" : "Огурец",
+          "quantity" : 120
+        }, {
+          "productName" : "Помидор",
+          "quantity" : 120
+        } ]
+      } ]
+    },
+    "2026-03-10" : {
+      "date" : [ 2026, 3, 10 ],
+      "meals" : [ {
+        "type" : "ЗАВТРАК",
+        "items" : [ {
+          "productName" : "Творог 5%",
+          "quantity" : 200
+        }, {
+          "productName" : "Клубника",
+          "quantity" : 120
+        }, {
+          "productName" : "Мёд",
+          "quantity" : 15
+        }, {
+          "productName" : "Хлеб цельнозерновой",
+          "quantity" : 60
+        } ]
+      }, {
+        "type" : "ОБЕД",
+        "items" : [ {
+          "productName" : "Макароны",
+          "quantity" : 80
+        }, {
+          "productName" : "Говядина",
+          "quantity" : 170
+        }, {
+          "productName" : "Помидор",
+          "quantity" : 150
+        }, {
+          "productName" : "Лук",
+          "quantity" : 40
+        }, {
+          "productName" : "Оливковое масло",
+          "quantity" : 8
+        } ]
+      }, {
         "type" : "ПЕРЕКУС",
         "items" : [ {
-          "productName" : "Гречка",
+          "productName" : "Кефир 2.5%",
+          "quantity" : 250
+        }, {
+          "productName" : "Банан",
+          "quantity" : 120
+        } ]
+      }, {
+        "type" : "УЖИН",
+        "items" : [ {
+          "productName" : "Киноа",
+          "quantity" : 70
+        }, {
+          "productName" : "Тунец",
+          "quantity" : 160
+        }, {
+          "productName" : "Огурец",
+          "quantity" : 100
+        }, {
+          "productName" : "Помидор",
+          "quantity" : 120
+        }, {
+          "productName" : "Оливковое масло",
+          "quantity" : 10
+        } ]
+      } ]
+    },
+    "2026-03-11" : {
+      "date" : [ 2026, 3, 11 ],
+      "meals" : [ {
+        "type" : "ЗАВТРАК",
+        "items" : [ {
+          "productName" : "Овсянка",
+          "quantity" : 60
+        }, {
+          "productName" : "Йогурт натуральный",
+          "quantity" : 150
+        }, {
+          "productName" : "Яблоко",
+          "quantity" : 160
+        }, {
+          "productName" : "Арахисовая паста",
+          "quantity" : 20
+        } ]
+      }, {
+        "type" : "ОБЕД",
+        "items" : [ {
+          "productName" : "Булгур",
+          "quantity" : 75
+        }, {
+          "productName" : "Индейка",
+          "quantity" : 170
+        }, {
+          "productName" : "Цветная капуста",
           "quantity" : 200
+        }, {
+          "productName" : "Оливковое масло",
+          "quantity" : 10
+        } ]
+      }, {
+        "type" : "ПЕРЕКУС",
+        "items" : [ {
+          "productName" : "Шоколад тёмный",
+          "quantity" : 20
+        }, {
+          "productName" : "Груша",
+          "quantity" : 170
+        } ]
+      }, {
+        "type" : "УЖИН",
+        "items" : [ {
+          "productName" : "Картофель",
+          "quantity" : 250
+        }, {
+          "productName" : "Лосось",
+          "quantity" : 160
+        }, {
+          "productName" : "Свёкла",
+          "quantity" : 150
+        }, {
+          "productName" : "Сметана 15%",
+          "quantity" : 20
+        } ]
+      } ]
+    },
+    "2026-03-12" : {
+      "date" : [ 2026, 3, 12 ],
+      "meals" : [ {
+        "type" : "ЗАВТРАК",
+        "items" : [ {
+          "productName" : "Яйцо куриное",
+          "quantity" : 100
+        }, {
+          "productName" : "Хлеб ржаной",
+          "quantity" : 90
+        }, {
+          "productName" : "Сыр твёрдый",
+          "quantity" : 30
+        }, {
+          "productName" : "Огурец",
+          "quantity" : 100
+        } ]
+      }, {
+        "type" : "ОБЕД",
+        "items" : [ {
+          "productName" : "Гречка",
+          "quantity" : 75
+        }, {
+          "productName" : "Говядина",
+          "quantity" : 150
+        }, {
+          "productName" : "Капуста белокочанная",
+          "quantity" : 180
+        }, {
+          "productName" : "Морковь",
+          "quantity" : 80
+        }, {
+          "productName" : "Подсолнечное масло",
+          "quantity" : 8
+        } ]
+      }, {
+        "type" : "ПЕРЕКУС",
+        "items" : [ {
+          "productName" : "Кефир 2.5%",
+          "quantity" : 250
+        }, {
+          "productName" : "Киви",
+          "quantity" : 140
+        } ]
+      }, {
+        "type" : "УЖИН",
+        "items" : [ {
+          "productName" : "Нут",
+          "quantity" : 70
+        }, {
+          "productName" : "Куриная грудка",
+          "quantity" : 180
+        }, {
+          "productName" : "Помидор",
+          "quantity" : 150
+        }, {
+          "productName" : "Авокадо",
+          "quantity" : 60
+        } ]
+      } ]
+    },
+    "2026-03-13" : {
+      "date" : [ 2026, 3, 13 ],
+      "meals" : [ {
+        "type" : "ЗАВТРАК",
+        "items" : [ {
+          "productName" : "Пшено",
+          "quantity" : 70
+        }, {
+          "productName" : "Молоко 2.5%",
+          "quantity" : 220
+        }, {
+          "productName" : "Черника",
+          "quantity" : 70
+        }, {
+          "productName" : "Мёд",
+          "quantity" : 12
+        } ]
+      }, {
+        "type" : "ОБЕД",
+        "items" : [ {
+          "productName" : "Рис",
+          "quantity" : 80
+        }, {
+          "productName" : "Треска",
+          "quantity" : 200
+        }, {
+          "productName" : "Брокколи",
+          "quantity" : 180
+        }, {
+          "productName" : "Морковь",
+          "quantity" : 70
+        }, {
+          "productName" : "Оливковое масло",
+          "quantity" : 10
+        } ]
+      }, {
+        "type" : "ПЕРЕКУС",
+        "items" : [ {
+          "productName" : "Йогурт натуральный",
+          "quantity" : 200
+        }, {
+          "productName" : "Виноград",
+          "quantity" : 120
+        }, {
+          "productName" : "Миндаль",
+          "quantity" : 20
+        } ]
+      }, {
+        "type" : "УЖИН",
+        "items" : [ {
+          "productName" : "Макароны",
+          "quantity" : 75
+        }, {
+          "productName" : "Индейка",
+          "quantity" : 170
+        }, {
+          "productName" : "Помидор",
+          "quantity" : 160
+        }, {
+          "productName" : "Сыр твёрдый",
+          "quantity" : 20
+        } ]
+      } ]
+    },
+    "2026-03-14" : {
+      "date" : [ 2026, 3, 14 ],
+      "meals" : [ {
+        "type" : "ЗАВТРАК",
+        "items" : [ {
+          "productName" : "Творог 9%",
+          "quantity" : 180
+        }, {
+          "productName" : "Банан",
+          "quantity" : 120
+        }, {
+          "productName" : "Грецкий орех",
+          "quantity" : 15
+        } ]
+      }, {
+        "type" : "ОБЕД",
+        "items" : [ {
+          "productName" : "Рис",
+          "quantity" : 75
+        }, {
+          "productName" : "Свинина",
+          "quantity" : 140
+        }, {
+          "productName" : "Огурец",
+          "quantity" : 120
+        }, {
+          "productName" : "Помидор",
+          "quantity" : 150
+        }, {
+          "productName" : "Оливковое масло",
+          "quantity" : 6
+        } ]
+      }, {
+        "type" : "ПЕРЕКУС",
+        "items" : [ {
+          "productName" : "Яблоко",
+          "quantity" : 170
+        }, {
+          "productName" : "Шоколад тёмный",
+          "quantity" : 25
+        } ]
+      }, {
+        "type" : "УЖИН",
+        "items" : [ {
+          "productName" : "Булгур",
+          "quantity" : 70
+        }, {
+          "productName" : "Тунец",
+          "quantity" : 160
+        }, {
+          "productName" : "Брокколи",
+          "quantity" : 180
+        }, {
+          "productName" : "Авокадо",
+          "quantity" : 50
         } ]
       } ]
     }
   },
   "profile" : {
-    "birthDate" : [ 2003, 4, 11 ],
+    "birthDate" : [ 1994, 8, 19 ],
     "age" : null,
     "gender" : "МУЖСКОЙ",
-    "weight" : 98.0,
-    "height" : 195.0,
-    "activityLevel" : "СРЕДНЯЯ"
+    "weight" : 81.0,
+    "height" : 180.0,
+    "activityLevel" : "НИЗКАЯ"
   },
   "themeMode" : "LIGHT"
 }

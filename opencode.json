@@ -1,0 +1,22 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "orchestrator",
+  "skills": {
+    "paths": [
+      ".opencode/skills/domain-ai-research",
+      ".opencode/skills/domain-pencil",
+      ".opencode/skills/domain-python-backend",
+      ".opencode/skills/spec",
+      ".opencode/skills/vision"
+    ]
+  },
+  "plugin": [
+    "opencode-mystatus"
+  ],
+  "command": {
+    "mystatus": {
+      "description": "Query quota usage for all AI accounts",
+      "template": "Use the mystatus tool to query quota usage. Return the result as-is without modification."
+    }
+  }
+}
