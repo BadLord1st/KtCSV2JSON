@@ -1,5 +1,45 @@
 # Error Knowledge Base
 
+## [RUN-001] Gradle JavaExec console app exited immediately because stdin was not forwarded
+
+**Category**: runtime
+**Severity**: medium
+**First Seen**: 2026-03-14
+**Last Seen**: 2026-03-14
+**Occurrences**: 1
+
+### Symptoms
+- User ran `./gradlew run` and `./gradlew runContacts` in a normal terminal.
+- The app printed the menu, then immediately printed `Программа завершена.` without waiting for user input.
+- This happened even though the console app logic and tests passed.
+- Repro/verification refs:
+  - `./gradlew run`
+  - `./gradlew runContacts`
+  - `echo "5" | ./gradlew run --no-daemon`
+  - `echo "1" | ./gradlew runContacts --no-daemon`
+  - `.opencode/handoff/20260314-contacts-sqlite/30-qa.md`
+
+### Root Cause
+The Gradle `JavaExec` tasks were launching the JVM without forwarding `stdin` to the child process. As a result, `BufferedReader.readLine()` in `ContactsConsoleApp` received EOF immediately, which the application correctly interpreted as end-of-input and therefore exited.
+
+### Solution
+1. Configure all Gradle `JavaExec` tasks to forward standard input:
+   - `tasks.withType<JavaExec>().configureEach { standardInput = System.in }`
+2. Re-run `./gradlew test`.
+3. Re-verify actual run behavior with `run` and `runContacts` from the terminal.
+
+### Prevention
+- For every console product, verify not only unit tests but also the real Gradle run surface (`./gradlew run` and custom `JavaExec` tasks).
+- Treat stdin/tty wiring as part of the app contract for interactive console tools.
+- Add a runbook note in `README.md` when the app depends on interactive terminal input.
+
+### Related
+- Build config: `/Users/badwolf/projects/stdy/build.gradle.kts`
+- App entrypoint: `/Users/badwolf/projects/stdy/src/main/java/com/badwolf/contacts/ContactsApplication.java`
+- Console loop: `/Users/badwolf/projects/stdy/src/main/java/com/badwolf/contacts/ContactsConsoleApp.java`
+- QA evidence: `/Users/badwolf/projects/stdy/.opencode/handoff/20260314-contacts-sqlite/30-qa.md`
+- Regression reference: `./gradlew test`, `echo "5" | ./gradlew run --no-daemon`, `echo "1" | ./gradlew runContacts --no-daemon`
+
 ## [PROC-001] Code/tests passed but delivery artifacts for AC-11 were missing
 
 **Category**: test

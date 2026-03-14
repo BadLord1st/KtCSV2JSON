@@ -35,3 +35,28 @@ T-0003	2026-03-14T13:30:00Z	verification	.opencode/handoff/20260314-rps-professo
 T-0003	2026-03-14T13:40:00Z	artifact	docs/reports/t-0003-rps-professor-report-2026-03-14.docx	Professor-facing DOCX report generated from Markdown with embedded screenshots
 T-0003	2026-03-14T13:40:00Z	verification	pandoc docs/reports/t-0003-rps-professor-report-2026-03-14.md --resource-path=docs/reports -o docs/reports/t-0003-rps-professor-report-2026-03-14.docx	DOCX generation command completed successfully
 T-0003	2026-03-14T13:40:00Z	verification	.opencode/handoff/20260314-rps-professor-report/30-qa.md	QA verified AC-5 for DOCX existence, validity, extractable text, and embedded images
+T-0004	2026-03-14T14:05:00Z	spec	docs/spec/features/contacts-console-sqlite.md	Approved spec for SQLite contacts console app
+T-0004	2026-03-14T14:05:00Z	traceability	docs/spec/traceability/traceability.md	Trace links from spec to tests and code for T-0004
+T-0004	2026-03-14T14:05:00Z	verification	./gradlew test	All contacts tests passed
+T-0004	2026-03-14T14:05:00Z	verification	./gradlew clean build	Build successful for contacts console app
+T-0004	2026-03-14T14:05:00Z	code	README.md	Root documentation updated to contacts console identity
+T-0004	2026-03-14T14:05:00Z	code	src/main/java/com/badwolf/contacts/ContactsApplication.java	Primary console app entrypoint delivered
+T-0004	2026-03-14T14:05:00Z	test	build/test-results/test/TEST-com.badwolf.contacts.ContactsConsoleAppTest.xml	Console behavior tests passed
+T-0004	2026-03-14T14:05:00Z	test	build/test-results/test/TEST-com.badwolf.contacts.SQLiteContactRepositoryTest.xml	SQLite schema/repository tests passed
+T-0004	2026-03-14T14:05:00Z	verification	.opencode/handoff/20260314-contacts-sqlite/30-qa.md	QA verified all T-0004 acceptance criteria
+T-0004	2026-03-14T14:20:00Z	code	src/main/java/com/badwolf/contacts/ContactsConsoleApp.java	Phone validation added; allows digits, spaces, + - ( ) # * and rejects letters
+T-0004	2026-03-14T14:20:00Z	test	src/test/java/com/badwolf/contacts/ContactsConsoleAppTest.java	Phone validation tests added for *100#, formatted numbers, Cyrillic, and mixed invalid input
+T-0004	2026-03-14T14:20:00Z	verification	./gradlew test --tests com.badwolf.contacts.ContactsConsoleAppTest	Targeted phone-validation regression tests passed
+T-0004	2026-03-14T14:20:00Z	verification	./gradlew test	All contacts tests still passed after phone validation update
+T-0004	2026-03-14T14:20:00Z	verification	.opencode/handoff/20260314-contacts-sqlite/30-qa.md	QA verified phone validation update and zero regressions
+T-0005	2026-03-14T15:20:00Z	artifact	docs/reports/assets/t-0005-contacts-professor-2026-03-14/01-main-menu.png	Professor report screenshot: app launch and menu
+T-0005	2026-03-14T15:20:00Z	artifact	docs/reports/assets/t-0005-contacts-professor-2026-03-14/02-list-all.png	Professor report screenshot: list all contacts
+T-0005	2026-03-14T15:20:00Z	artifact	docs/reports/assets/t-0005-contacts-professor-2026-03-14/03-add-contact.png	Professor report screenshot: add contact
+T-0005	2026-03-14T15:20:00Z	artifact	docs/reports/assets/t-0005-contacts-professor-2026-03-14/04-search-by-name.png	Professor report screenshot: search by name
+T-0005	2026-03-14T15:20:00Z	artifact	docs/reports/assets/t-0005-contacts-professor-2026-03-14/05-invalid-menu.png	Professor report screenshot: invalid menu input
+T-0005	2026-03-14T15:20:00Z	artifact	docs/reports/assets/t-0005-contacts-professor-2026-03-14/06-delete-by-id.png	Professor report screenshot: delete by id
+T-0005	2026-03-14T15:20:00Z	artifact	docs/reports/assets/t-0005-contacts-professor-2026-03-14/07-invalid-phone.png	Professor report screenshot: invalid phone validation
+T-0005	2026-03-14T15:20:00Z	report	docs/reports/t-0005-contacts-professor-report-2026-03-14.md	Professor-facing Markdown report for contacts SQLite app
+T-0005	2026-03-14T15:20:00Z	artifact	docs/reports/t-0005-contacts-professor-report-2026-03-14.docx	Professor-facing DOCX report generated from Markdown with embedded screenshots
+T-0005	2026-03-14T15:20:00Z	verification	pandoc docs/reports/t-0005-contacts-professor-report-2026-03-14.md --resource-path=docs/reports -o docs/reports/t-0005-contacts-professor-report-2026-03-14.docx	DOCX generation command completed successfully
+T-0005	2026-03-14T15:20:00Z	verification	.opencode/handoff/20260314-contacts-professor-report/30-qa.md	QA verified report consistency, screenshots, and DOCX deliverable

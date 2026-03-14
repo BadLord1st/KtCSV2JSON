@@ -1,1 +1,1 @@
-rootProject.name = "graphical-rps-game"
+rootProject.name = "contacts-console-sqlite"

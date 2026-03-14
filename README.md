@@ -1,19 +1,20 @@
-# Graphical Rock-Paper-Scissors Game
+# Contacts Console SQLite
 
-Single-window Java Swing desktop game with:
+Java console application for managing contacts with persistent storage in SQLite.
 
-- main menu, setup, match, statistics, and settings screens;
-- PvC and local hot-seat PvP modes;
-- fixed round counts: `1 / 3 / 5 / 7 / 9`;
-- per-round gesture reveal, running score, and final summary;
-- persistent local statistics and settings with safe fallback on file problems;
-- light/dark theming, emoji/text gesture styles, notifications, and optional reveal animation.
+Main features:
+
+- add a contact with required name and optional phone number;
+- list all contacts with header `ID | Имя | Телефон`;
+- search by name substring without case sensitivity;
+- delete a contact by positive integer ID;
+- safe handling of invalid input and readable Russian messages.
 
 ## Requirements
 
 - Java 21+
 - Gradle wrapper from this repository
-- graphical desktop environment for `run` / `runGame`
+- no graphical environment required
 
 ## Build and test
 
@@ -22,10 +23,12 @@ Single-window Java Swing desktop game with:
 ./gradlew clean build
 ```
 
-## Run the game
+## Run the application
+
+Run from a normal terminal: both Gradle application tasks now forward stdin to the console app, so the menu stays interactive.
 
 ```bash
-./gradlew runGame
+./gradlew runContacts
 ```
 
 Or with the standard application task:
@@ -34,26 +37,29 @@ Or with the standard application task:
 ./gradlew run
 ```
 
-If launched in a headless environment, the app fails fast with a clear error because the primary UX is graphical.
+By default the app uses `contacts.db` in the current working directory. You can override the database file path by passing it as the first application argument.
 
 ## Persistence
 
-The app stores local files under:
+SQLite database file:
 
 ```text
-~/.graphical-rps-game/
+./contacts.db
 ```
 
-Files:
+On startup the application ensures the table below exists:
 
-- `settings.properties`
-- `statistics.properties`
-
-If a file is missing, unreadable, or corrupted, the app stays usable and falls back to safe defaults for the current session.
+```sql
+contacts(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  phone TEXT
+)
+```
 
 ## Project layout
 
-- `src/main/java/com/badwolf/rps/` — application, UI, game logic, and persistence
-- `src/test/java/com/badwolf/rps/` — unit tests for rules, controller flow, persistence fallback, and startup safety
-- `docs/spec/features/rps-graphical-game.md` — approved product spec
+- `src/main/java/com/badwolf/contacts/` — console app and SQLite persistence
+- `src/test/java/com/badwolf/contacts/` — console and repository tests
+- `docs/spec/features/contacts-console-sqlite.md` — approved product spec
 - `docs/spec/traceability/traceability.md` — spec → tests → code mapping

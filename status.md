@@ -1,6 +1,6 @@
 # Project Status
 
-Last updated: 2026-03-14T13:40:00Z
+Last updated: 2026-03-14T15:25:00Z
 
 ## CORE
 (derived from `.pm/scopes/default/core.md`)
@@ -15,6 +15,21 @@ Last updated: 2026-03-14T13:40:00Z
 - (none)
 
 ## Done
+- T-0005 — Prepare professor report with contacts SQLite screenshots
+  - AC-1: new contacts screenshots packaged into one professor report — ✅
+  - AC-2: report explains SQLite/JDBC DB workflow — ✅
+  - AC-3: validation/error scenarios documented honestly — ✅
+  - AC-4: every screenshot captioned and explained — ✅
+  - AC-5: DOCX deliverable generated — ✅
+- T-0004 — Replace project with SQLite contacts console app
+  - AC-1: replace graphical RPS identity with contacts console app — ✅
+  - AC-2: 5-point console menu implemented — ✅
+  - AC-3: `contacts` SQLite table created/used — ✅
+  - AC-4: add/list/search/delete operations work through DB — ✅
+  - AC-5: invalid input handled without crash, including phone validation — ✅
+  - AC-6: confirmations shown after operations — ✅
+  - AC-7: contacts list shown as `ID | Имя | Телефон` — ✅
+  - AC-8: spec + traceability + verification updated — ✅
 - T-0003 — Prepare professor report with RPS screenshots
   - AC-1: 7 screenshots copied into repo artifacts — ✅
   - AC-2: professor-facing Markdown report created — ✅
@@ -34,6 +49,18 @@ Last updated: 2026-03-14T13:40:00Z
   - AC-6: verification evidence recorded — ✅
 
 ## Recent pulse (append-only)
+- 2026-03-14T15:25:00Z DONE: T-0005 completed and ready for professor delivery
+- 2026-03-14T15:25:00Z NOTE: T-0005 DOCX report generated with SQLite workflow explanation, screenshots, and validation/error scenarios
+- 2026-03-14T15:20:00Z STATE: T-0005 -> in_progress
+- 2026-03-14T15:20:00Z CREATED: T-0005 Prepare professor report with contacts SQLite screenshots
+- 2026-03-14T14:20:00Z DONE: T-0004 re-closed after phone validation update
+- 2026-03-14T14:20:00Z NOTE: T-0004 phone validation updated to allow # and * while rejecting letters; tests and QA passed
+- 2026-03-14T14:15:00Z STATE: T-0004 remains in_progress for phone validation rule update (# and * allowed)
+- 2026-03-14T14:10:00Z STATE: T-0004 reopened -> in_progress for Gradle interactive stdin fix
+- 2026-03-14T14:05:00Z DONE: T-0004 completed as SQLite contacts console app
+- 2026-03-14T14:05:00Z NOTE: T-0004 contacts console app implemented on SQLite and verified with green tests
+- 2026-03-14T13:45:00Z STATE: T-0004 -> in_progress
+- 2026-03-14T13:45:00Z CREATED: T-0004 Replace project with SQLite contacts console app
 - 2026-03-14T13:40:00Z DONE: T-0003 re-closed with DOCX deliverable
 - 2026-03-14T13:40:00Z NOTE: T-0003 DOCX report generated and QA-verified for delivery
 - 2026-03-14T13:35:00Z STATE: T-0003 reopened -> in_progress for DOCX deliverable
@@ -55,6 +82,26 @@ Last updated: 2026-03-14T13:40:00Z
 - 2026-02-13T12:00:00Z INIT: Initialized PM canon for scope=default
 
 ## Recent evidence
+- docs/reports/t-0005-contacts-professor-report-2026-03-14.docx — delivered DOCX report for contacts SQLite app with embedded screenshots
+- docs/reports/t-0005-contacts-professor-report-2026-03-14.md — professor-facing Markdown report with DB explanation and validation scenarios
+- docs/reports/assets/t-0005-contacts-professor-2026-03-14/01-main-menu.png … 07-invalid-phone.png — packaged screenshot set for contacts report delivery
+- .opencode/handoff/20260314-contacts-professor-report/30-qa.md — QA accepted all T-0005 acceptance criteria
+- .opencode/handoff/20260314-contacts-professor-report/00-context.md — screenshot inventory and professor report constraints captured for T-0005
+- /Users/badwolf/Desktop/Снимок экрана 2026-03-14 в 15.09.07.png … 15.11.14.png — new screenshot set identified for contacts professor report
+- src/main/java/com/badwolf/contacts/ContactsConsoleApp.java — phone validation now allows `#` and `*` and rejects alphabetic garbage
+- src/test/java/com/badwolf/contacts/ContactsConsoleAppTest.java — validation tests for `*100#`, formatted phones, Cyrillic and mixed invalid input
+- ./gradlew test --tests com.badwolf.contacts.ContactsConsoleAppTest — targeted phone validation regression passed
+- .opencode/handoff/20260314-contacts-sqlite/30-qa.md — QA accepted phone validation update with zero regressions
+- User repro: phone `орпро` was accepted as a stored value, revealing missing phone-format validation
+- User repro in normal terminal: `./gradlew run` and `./gradlew runContacts` print menu then immediately `Программа завершена.` without accepting input
+- docs/spec/features/contacts-console-sqlite.md — approved SQLite contacts console spec
+- src/main/java/com/badwolf/contacts/ContactsApplication.java — delivered console app entrypoint
+- build/test-results/test/TEST-com.badwolf.contacts.ContactsConsoleAppTest.xml — 9 console behavior tests passed
+- build/test-results/test/TEST-com.badwolf.contacts.SQLiteContactRepositoryTest.xml — schema/repository test passed
+- .opencode/handoff/20260314-contacts-sqlite/30-qa.md — QA accepted all T-0004 criteria
+- ./gradlew clean build — build successful for contacts console app
+- .opencode/handoff/20260314-contacts-sqlite/01-ticket.md — new replacement ticket for contacts SQLite console app
+- README.md — current active product still reflects RPS and must be replaced by T-0004
 - docs/reports/t-0003-rps-professor-report-2026-03-14.docx — professor-facing DOCX report with embedded screenshots
 - pandoc docs/reports/t-0003-rps-professor-report-2026-03-14.md --resource-path=docs/reports -o docs/reports/t-0003-rps-professor-report-2026-03-14.docx — successful DOCX generation
 - .opencode/handoff/20260314-rps-professor-report/30-qa.md — QA accepted AC-5 for DOCX validity and embedded content
